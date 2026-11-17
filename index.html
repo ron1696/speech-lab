@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speech Lab</title>
+<style>
+  :root { --blue:#185FA5; --blue-l:#E6F1FB; --green:#3B6D11; --green-l:#EAF3DE; --amber:#854F0B; --amber-l:#FAEEDA; --red:#A32D2D; --red-l:#FCEBEB; --gray:#5F5E5A; --line:#D3D1C7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:#F7F6F2; color:#2C2C2A; }
+  header { background:var(--blue); color:#fff; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:22px; font-weight:600; }
+  header button { background:transparent; color:#fff; border:1px solid #ffffff88; }
+  main { max-width:760px; margin:0 auto; padding:20px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
+  label { font-size:14px; color:var(--gray); display:block; margin-bottom:4px; }
+  input, select { font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; width:100%; background:#fff; }
+  .row { display:flex; gap:12px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:150px; }
+  button { font-size:16px; padding:12px 18px; border-radius:10px; border:1px solid var(--line); background:#fff; cursor:pointer; }
+  button.primary { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.rec { background:#D85A30; color:#fff; border-color:#D85A30; font-size:20px; padding:16px 28px; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .target { font-size:44px; font-weight:600; text-align:center; margin:10px 0 4px; line-height:1.2; }
+  .hint { text-align:center; color:var(--gray); margin-bottom:14px; }
+  .count { text-align:center; color:var(--gray); font-size:14px; }
+  .actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:10px; }
+  .status { text-align:center; min-height:24px; margin-top:12px; color:var(--gray); }
+  .score { font-size:64px; font-weight:700; text-align:center; }
+  .band { text-align:center; font-size:22px; font-weight:600; margin-bottom:10px; }
+  .words { text-align:center; font-size:26px; margin:10px 0; }
+  .w { padding:2px 8px; border-radius:6px; margin:2px; display:inline-block; }
+  .good { background:var(--green-l); color:var(--green); }
+  .ok { background:var(--amber-l); color:var(--amber); }
+  .bad { background:var(--red-l); color:var(--red); }
+  .small { font-size:14px; color:var(--gray); text-align:center; }
+  .hidden { display:none; }
+  table { width:100%; border-collapse:collapse; font-size:15px; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); }
+  td button { padding:6px 10px; font-size:14px; }
+  .err { color:var(--red); font-size:14px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎤 Speech Lab</h1>
+  <button id="modeBtn" onclick="toggleMode()">Teacher</button>
+</header>
+
+<main>
+  <!-- ================= STUDENT ================= -->
+  <section id="student">
+    <div class="card">
+      <div class="row">
+        <div><label for="studentName">Your name</label><input id="studentName" placeholder="Type your name"></div>
+        <div><label for="levelSel">Level</label><select id="levelSel" onchange="fillLists()"></select></div>
+        <div><label for="listSel">Word list</label><select id="listSel" onchange="startList()"></select></div>
+      </div>
+      <div id="startErr" class="err"></div>
+    </div>
+
+    <div class="card" id="practice">
+      <div class="count" id="count">Loading words…</div>
+      <div class="target" id="target">—</div>
+      <div class="hint" id="hint"></div>
+      <div class="actions">
+        <button onclick="speak(false)" id="listenBtn">🔊 Listen</button>
+        <button onclick="speak(true)" id="slowBtn">🐢 Slow</button>
+      </div>
+      <div class="actions">
+        <button class="rec" id="recBtn" onclick="record()">🎙️ Record</button>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="actions">
+        <button onclick="move(-1)">◀ Back</button>
+        <button onclick="move(1)">Next ▶</button>
+      </div>
+    </div>
+
+    <div class="card hidden" id="result">
+      <div class="score" id="score"></div>
+      <div class="band" id="band"></div>
+      <div class="words" id="wordsOut"></div>
+      <div class="small" id="weak"></div>
+      <div class="small" id="heard"></div>
+      <div class="small" id="details"></div>
+    </div>
+  </section>
+
+  <!-- ================= TEACHER ================= -->
+  <section id="teacher" class="hidden">
+    <div class="card" id="loginCard">
+      <label for="pass">Teacher passcode</label>
+      <div class="row"><div><input id="pass" type="password"></div><div style="flex:0"><button class="primary" onclick="teacherLogin()">Log in</button></div></div>
+      <div id="loginErr" class="err"></div>
+    </div>
+
+    <div id="teacherArea" class="hidden">
+      <div class="card">
+        <h3 id="formTitle" style="margin-top:0">Add a word or sentence</h3>
+        <div class="row">
+          <div style="flex:0 0 90px"><label for="fLevel">Level</label><select id="fLevel"></select></div>
+          <div><label for="fList">List name</label><input id="fList" list="listNames" placeholder="e.g. Unit 3 Food"><datalist id="listNames"></datalist></div>
+        </div>
+        <div style="margin-top:10px"><label for="fWord">Word, phrase or sentence</label><input id="fWord" spellcheck="true" placeholder="e.g. I like rice"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label for="fHint">Hint (optional)</label><input id="fHint" placeholder="e.g. r vs l"></div>
+          <div style="flex:0 0 110px"><label for="fVisible">Show students</label><select id="fVisible"><option value="yes">Yes</option><option value="no">No</option></select></div>
+        </div>
+        <div class="actions" style="justify-content:flex-start">
+          <button class="primary" onclick="saveWord()" id="saveBtn">Add</button>
+          <button onclick="resetForm()">Clear</button>
+          <button onclick="previewWord()">🔊 Preview</button>
+        </div>
+        <div id="formErr" class="err"></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><div><label for="tFilter">Filter</label><input id="tFilter" oninput="renderTable()" placeholder="Search words or lists"></div></div>
+        <table><thead><tr><th>Level</th><th>List</th><th>Word</th><th>Hint</th><th>Shown</th><th></th></tr></thead><tbody id="tbody"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/microsoft-cognitiveservices-speech-sdk@1/distrib/browser/microsoft.cognitiveservices.speech.sdk.bundle-min.js"></script>
+<script>
+// ====== PASTE YOUR APPS SCRIPT WEB APP URL HERE ======
+const API_URL = 'https://script.google.com/macros/s/AKfycby5LY4hWr8sIoCIJEiWXkK4fqRmoxcXcb7V3tOOgBk5nQU4sUqH16lyu6yKk_IAl23V0g/exec';
+// =====================================================
+const VOICE = 'en-US-JennyNeural';
+const LEVELS = ['A1','A2','B1','B2','C1','C2'];
+
+let allWords = [], current = [], idx = 0, busy = false;
+let teacherPass = '', teacherWords = [], editing = null;
+const $ = id => document.getElementById(id);
+
+/* ---------- API ---------- */
+async function apiGet(action) {
+  const r = await fetch(API_URL + '?action=' + action);
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d;
+}
+async function apiPost(body) {
+  const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify(body) });
+  const d = await r.json();
+  if (!d.ok) throw new Error(d.error);
+  return d;
+}
+async function speechConfig() {
+  const t = await apiGet('token');
+  const cfg = SpeechSDK.SpeechConfig.fromAuthorizationToken(t.token, t.region);
+  cfg.speechRecognitionLanguage = 'en-US';
+  cfg.speechSynthesisVoiceName = VOICE;
+  return cfg;
+}
+
+/* ---------- Student: load & navigate ---------- */
+async function loadWords() {
+  try {
+    if (API_URL.startsWith('PASTE')) throw new Error('Add your Web App URL to API_URL in index.html.');
+    allWords = (await apiGet('words')).words;
+    try { $('studentName').value = localStorage.getItem('slName') || ''; } catch (e) {}
+    const levels = LEVELS.filter(l => allWords.some(w => w.level === l));
+    $('levelSel').innerHTML = levels.map(l => `<option>${l}</option>`).join('');
+    fillLists();
+  } catch (e) { $('startErr').textContent = 'Could not load words: ' + e.message; $('count').textContent = ''; }
+}
+function fillLists() {
+  const lvl = $('levelSel').value;
+  const lists = [...new Set(allWords.filter(w => w.level === lvl).map(w => w.list))];
+  $('listSel').innerHTML = lists.map(l => `<option>${esc(l)}</option>`).join('');
+  startList();
+}
+function startList() {
+  current = allWords.filter(w => w.level === $('levelSel').value && w.list === $('listSel').value);
+  idx = 0; showWord();
+}
+function showWord() {
+  $('result').classList.add('hidden'); $('status').textContent = '';
+  if (!current.length) { $('target').textContent = '—'; $('hint').textContent = ''; $('count').textContent = 'No words in this list yet.'; return; }
+  const w = current[idx];
+  $('target').textContent = w.word;
+  $('hint').textContent = w.hint;
+  $('count').textContent = `${idx + 1} of ${current.length}`;
+}
+function move(n) { if (!current.length || busy) return; idx = (idx + n + current.length) % current.length; showWord(); }
+
+/* ---------- Listen (Azure voice, falls back to browser voice) ---------- */
+async function speak(slow, text) {
+  text = text || (current[idx] && current[idx].word);
+  if (!text || busy) return;
+  setBusy(true, 'Playing…');
+  try {
+    const cfg = await speechConfig();
+    const synth = new SpeechSDK.SpeechSynthesizer(cfg, SpeechSDK.AudioConfig.fromDefaultSpeakerOutput());
+    const ssml = `<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><voice name="${VOICE}"><prosody rate="${slow ? '-35%' : '0%'}">${xml(text)}</prosody></voice></speak>`;
+    await new Promise((res, rej) => synth.speakSsmlAsync(ssml, r => { synth.close(); r.errorDetails ? rej(new Error(r.errorDetails)) : res(); }, e => { synth.close(); rej(e); }));
+  } catch (e) {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = slow ? 0.6 : 0.9;
+    speechSynthesis.speak(u);
+  }
+  setBusy(false, '');
+}
+
+/* ---------- Record & score ---------- */
+async function record() {
+  if (!current.length || busy) return;
+  const name = $('studentName').value.trim();
+  if (!name) { $('startErr').textContent = 'Please type your name first.'; $('studentName').focus(); return; }
+  $('startErr').textContent = '';
+  try { localStorage.setItem('slName', name); } catch (e) {}
+  const w = current[idx];
+  $('result').classList.add('hidden');
+  setBusy(true, 'Getting ready…');
+  try {
+    const cfg = await speechConfig();
+    const audio = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
+    const recognizer = new SpeechSDK.SpeechRecognizer(cfg, audio);
+    const pa = new SpeechSDK.PronunciationAssessmentConfig(w.word,
+      SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,
+      SpeechSDK.PronunciationAssessmentGranularity.Phoneme, true);
+    pa.applyTo(recognizer);
+    $('status').textContent = '🔴 Listening… say it now!';
+    const result = await new Promise((res, rej) => recognizer.recognizeOnceAsync(r => { recognizer.close(); res(r); }, e => { recognizer.close(); rej(e); }));
+    if (result.reason !== SpeechSDK.ResultReason.RecognizedSpeech) {
+      setBusy(false, "I couldn't hear you. Move closer to the mic and try again.");
+      return;
+    }
+    const pr = SpeechSDK.PronunciationAssessmentResult.fromResult(result);
+    showResult(w, pr, result.text);
+    apiPost({ action: 'saveScore', student: name, level: w.level, list: w.list, word: w.word,
+      score: Math.round(pr.pronunciationScore), accuracy: Math.round(pr.accuracyScore),
+      fluency: Math.round(pr.fluencyScore), heard: result.text }).catch(() => {});
+    setBusy(false, '');
+  } catch (e) {
+    setBusy(false, 'Something went wrong: ' + (e.message || e) + '. Check the microphone permission.');
+  }
+}
+
+function showResult(w, pr, heard) {
+  const s = Math.round(pr.pronunciationScore);
+  const band = s >= 90 ? ['Excellent! 🌟', 'good'] : s >= 75 ? ['Good job! 👍', 'good'] : s >= 60 ? ['Almost there! 💪', 'ok'] : ['Try again 🔁', 'bad'];
+  $('score').textContent = s + '%';
+  $('score').className = 'score';
+  $('band').textContent = band[0];
+  $('band').className = 'band ' + band[1];
+  const words = (pr.detailResult && pr.detailResult.Words) || [];
+  const weak = [];
+  $('wordsOut').innerHTML = words.map(x => {
+    const a = x.PronunciationAssessment || {};
+    const acc = a.AccuracyScore ?? 0;
+    if (a.ErrorType === 'Insertion') return '';
+    const cls = a.ErrorType === 'Omission' ? 'bad' : acc >= 80 ? 'good' : acc >= 60 ? 'ok' : 'bad';
+    (x.Phonemes || []).forEach(p => { if ((p.PronunciationAssessment || {}).AccuracyScore < 60) weak.push(`/${p.Phoneme}/ in "${x.Word}"`); });
+    const title = a.ErrorType === 'Omission' ? 'missed' : Math.round(acc) + '%';
+    return `<span class="w ${cls}" title="${title}">${esc(x.Word)}</span>`;
+  }).join(' ');
+  $('weak').textContent = weak.length ? 'Practice these sounds: ' + [...new Set(weak)].slice(0, 5).join(', ') : '';
+  $('heard').textContent = 'I heard: "' + heard + '"';
+  $('details').textContent = `Accuracy ${Math.round(pr.accuracyScore)} · Fluency ${Math.round(pr.fluencyScore)} · Completeness ${Math.round(pr.completenessScore)}`;
+  $('result').classList.remove('hidden');
+}
+
+function setBusy(b, msg) {
+  busy = b;
+  ['recBtn', 'listenBtn', 'slowBtn'].forEach(id => $(id).disabled = b);
+  $('status').textContent = msg || '';
+}
+
+/* ---------- Teacher ---------- */
+function toggleMode() {
+  const toTeacher = $('teacher').classList.contains('hidden');
+  $('teacher').classList.toggle('hidden', !toTeacher);
+  $('student').classList.toggle('hidden', toTeacher);
+  $('modeBtn').textContent = toTeacher ? 'Student' : 'Teacher';
+  if (!toTeacher) loadWords();
+}
+async function teacherLogin() {
+  $('loginErr').textContent = '';
+  try {
+    teacherPass = $('pass').value;
+    teacherWords = (await apiPost({ action: 'allWords', passcode: teacherPass })).words;
+    $('loginCard').classList.add('hidden'); $('teacherArea').classList.remove('hidden');
+    $('fLevel').innerHTML = LEVELS.map(l => `<option>${l}</option>`).join('');
+    renderTable();
+  } catch (e) { $('loginErr').textContent = e.message; }
+}
+function renderTable() {
+  const q = $('tFilter').value.toLowerCase();
+  $('listNames').innerHTML = [...new Set(teacherWords.map(w => w.list))].map(l => `<option value="${esc(l)}">`).join('');
+  $('tbody').innerHTML = teacherWords
+    .filter(w => !q || (w.word + ' ' + w.list).toLowerCase().includes(q))
+    .map(w => `<tr><td>${w.level}</td><td>${esc(w.list)}</td><td>${esc(w.word)}</td><td>${esc(w.hint)}</td><td>${w.visible ? 'Yes' : 'No'}</td>
+      <td><button onclick="editWord(${w.row})">Edit</button> <button onclick="deleteWord(${w.row})">Delete</button></td></tr>`).join('');
+}
+function editWord(row) {
+  const w = teacherWords.find(x => x.row === row); if (!w) return;
+  editing = w;
+  $('fLevel').value = w.level; $('fList').value = w.list; $('fWord').value = w.word; $('fHint').value = w.hint;
+  $('fVisible').value = w.visible ? 'yes' : 'no';
+  $('formTitle').textContent = 'Edit word'; $('saveBtn').textContent = 'Save changes';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function resetForm() {
+  editing = null; ['fList', 'fWord', 'fHint'].forEach(id => $(id).value = '');
+  $('fVisible').value = 'yes'; $('formErr').textContent = '';
+  $('formTitle').textContent = 'Add a word or sentence'; $('saveBtn').textContent = 'Add';
+}
+async function saveWord() {
+  $('formErr').textContent = '';
+  const word = $('fWord').value.trim(), list = $('fList').value.trim();
+  if (!list) { $('formErr').textContent = 'Enter a list name.'; return; }
+  if (!word) { $('formErr').textContent = 'Enter a word or sentence.'; return; }
+  try {
+    const d = await apiPost({ action: 'saveWord', passcode: teacherPass, word: {
+      row: editing ? editing.row : null, originalWord: editing ? editing.word : null,
+      level: $('fLevel').value, list, word, hint: $('fHint').value.trim(), visible: $('fVisible').value === 'yes' } });
+    const keepLevel = $('fLevel').value, keepList = list;
+    teacherWords = d.words; resetForm(); $('fLevel').value = keepLevel; $('fList').value = keepList; renderTable();
+  } catch (e) { $('formErr').textContent = e.message; }
+}
+async function deleteWord(row) {
+  const w = teacherWords.find(x => x.row === row); if (!w) return;
+  if (!confirm(`Delete "${w.word}"?`)) return;
+  try { teacherWords = (await apiPost({ action: 'deleteWord', passcode: teacherPass, row, originalWord: w.word })).words; renderTable(); }
+  catch (e) { $('formErr').textContent = e.message; }
+}
+function previewWord() { const t = $('fWord').value.trim(); if (t) speak(false, t); }
+
+/* ---------- Utils ---------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function xml(s) { return esc(s); }
+
+loadWords();
+</script>
+</body>
+</html>
