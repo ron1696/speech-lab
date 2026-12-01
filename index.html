@@ -18,8 +18,9 @@
   body { font-family:'Nunito',system-ui,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
   button { font-family:inherit; cursor:pointer; border:none; }
   button:disabled { opacity:.45; cursor:not-allowed; }
-  input, select { font-family:inherit; font-size:17px; padding:13px 16px; border:2px solid var(--line); border-radius:14px; width:100%; background:#fff; color:var(--ink); outline:none; transition:border .2s; }
-  input:focus, select:focus { border-color:var(--primary); }
+  input, select, textarea { font-family:inherit; font-size:17px; padding:13px 16px; border:2px solid var(--line); border-radius:14px; width:100%; background:#fff; color:var(--ink); outline:none; transition:border .2s; }
+  textarea { font-size:15px; min-height:120px; resize:vertical; }
+  input:focus, select:focus, textarea:focus { border-color:var(--primary); }
   .hidden { display:none !important; }
 
   /* Top bar */
@@ -29,7 +30,7 @@
   .link-btn { background:transparent; color:var(--muted); font-weight:700; font-size:15px; padding:8px 14px; border-radius:12px; }
   .link-btn:hover { background:#fff; color:var(--ink); }
 
-  main { max-width:680px; margin:0 auto; padding:0 18px 40px; }
+  main { max-width:760px; margin:0 auto; padding:0 18px 40px; }
   .card { background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:28px; margin-bottom:18px; }
   h2 { margin:0 0 6px; font-size:28px; font-weight:800; }
   .sub { color:var(--muted); margin:0 0 22px; }
@@ -38,15 +39,26 @@
   .chip { background:var(--primary-soft); color:var(--primary); font-weight:700; font-size:16px; padding:10px 18px; border-radius:999px; border:2px solid transparent; transition:all .15s; }
   .chip.active { background:var(--primary); color:#fff; }
   .chip:hover:not(.active) { border-color:var(--primary); }
-  .btn { background:var(--primary); color:#fff; font-weight:800; font-size:18px; padding:15px 26px; border-radius:16px; transition:transform .1s, box-shadow .2s; box-shadow:0 6px 16px rgba(79,70,229,.25); }
+  .btn { background:var(--primary); color:#fff; font-weight:800; font-size:18px; padding:15px 26px; border-radius:16px; transition:transform .1s, box-shadow .2s; box-shadow:0 6px 16px rgba(79,70,229,.25); white-space:nowrap; }
   .btn:active { transform:scale(.97); }
   .btn.ghost { background:var(--primary-soft); color:var(--primary); box-shadow:none; }
   .btn.full { width:100%; margin-top:24px; }
-  .mic-row { display:flex; gap:10px; } .mic-row select { flex:1; } .mic-row .btn { padding:12px 18px; font-size:16px; white-space:nowrap; }
+  .mic-row { display:flex; gap:10px; } .mic-row select { flex:1; } .mic-row .btn { padding:12px 18px; font-size:16px; }
   .meter { height:12px; background:#E3E6F0; border-radius:99px; overflow:hidden; margin-top:12px; }
   .meter > div { height:100%; width:0; background:var(--good); border-radius:99px; transition:width .08s; }
   .mic-msg { font-weight:700; font-size:15px; margin-top:8px; color:var(--muted); }
   .err { color:var(--bad); font-size:15px; font-weight:600; margin-top:10px; min-height:1px; }
+  .ok-msg { color:var(--good); font-size:15px; font-weight:700; margin-top:10px; }
+  .note { background:var(--primary-soft); color:var(--primary); border-radius:14px; padding:10px 14px; font-weight:700; margin-top:18px; }
+  .head-row { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+  .head-row h2 { margin:0; }
+  .code { font-family:ui-monospace,Consolas,monospace; letter-spacing:2px; color:var(--primary); font-weight:800; }
+
+  /* Student: names */
+  .name-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:8px; margin-top:12px; max-height:360px; overflow:auto; }
+  .name-btn { background:var(--bg); border:2px solid transparent; border-radius:14px; padding:12px 14px; text-align:left; font-size:16px; color:var(--ink); }
+  .name-btn b { display:block; } .name-btn span { color:var(--muted); font-size:13px; font-weight:700; }
+  .name-btn.active { border-color:var(--primary); background:var(--primary-soft); }
 
   /* Practice */
   .bar-row { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
@@ -66,7 +78,6 @@
   .mic:active { transform:scale(.94); }
   .pulse { position:absolute; width:104px; height:104px; border-radius:50%; background:var(--mic); opacity:0; }
   .listening .mic { background:#E5484D; }
-  @keyframes pulse { 0%{transform:scale(1);opacity:.45} 100%{transform:scale(1.9);opacity:0} }
   .status { text-align:center; font-weight:700; color:var(--muted); min-height:26px; margin-top:6px; }
   .status.live { color:var(--mic); }
   .keys { text-align:center; color:#A3A8C3; font-size:13px; margin-top:6px; }
@@ -88,23 +99,46 @@
   .stat b { color:var(--ink); }
   .res-actions { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
 
-  /* Teacher */
+  /* Staff */
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .tab { background:#fff; color:var(--muted); font-weight:800; font-size:15px; padding:10px 16px; border-radius:12px; box-shadow:var(--shadow); }
+  .tab.active { background:var(--primary); color:#fff; }
+  .statusline { padding:12px 16px; border-radius:14px; font-weight:700; margin-bottom:14px; background:var(--good-soft); color:var(--good); }
+  .statusline.warn { background:var(--ok-soft); color:var(--ok); } .statusline.full { background:var(--bad-soft); color:var(--bad); }
+  .row { display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:150px; }
+  .row > .shrink { flex:0; min-width:0; }
   .grid2 { display:grid; grid-template-columns:110px 1fr; gap:12px; }
   .grid2b { display:grid; grid-template-columns:1fr 150px; gap:12px; }
-  .t-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; }
+  .t-actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:20px; align-items:center; }
   .list-group { margin-top:18px; }
   .list-group h4 { margin:0 0 8px; font-size:16px; display:flex; align-items:center; gap:8px; }
   .lvl { background:var(--primary-soft); color:var(--primary); font-size:12px; padding:3px 9px; border-radius:99px; }
-  .item { display:flex; align-items:center; gap:10px; padding:11px 14px; border:2px solid var(--line); border-radius:14px; margin-bottom:8px; }
+  .item { display:flex; align-items:center; gap:8px; padding:11px 14px; border:2px solid var(--line); border-radius:14px; margin-top:8px; }
   .item .txt { flex:1; min-width:0; }
   .item .txt b { display:block; font-size:17px; }
   .item .txt span { color:var(--muted); font-size:14px; }
   .item.off { opacity:.5; }
-  .icon-btn { background:var(--bg); color:var(--ink); border-radius:10px; padding:8px 11px; font-size:15px; }
+  .icon-btn { background:var(--bg); color:var(--ink); border-radius:10px; padding:8px 11px; font-size:15px; white-space:nowrap; }
   .icon-btn:hover { background:var(--primary-soft); }
+  select.mini { width:auto; max-width:160px; font-size:14px; padding:7px 10px; border-radius:10px; }
+  .qr { text-align:center; padding:16px; background:var(--bg); border-radius:14px; margin-top:8px; }
+  .qr img { width:220px; height:220px; background:#fff; border-radius:12px; }
+  .qr .link { word-break:break-all; font-size:14px; color:var(--muted); margin-top:6px; }
+  .tbl-wrap { overflow-x:auto; }
+  table.tbl { width:100%; border-collapse:collapse; font-size:15px; }
+  .tbl th { text-align:left; color:var(--muted); font-size:13px; padding:8px 6px; border-bottom:2px solid var(--line); white-space:nowrap; }
+  .tbl td { padding:9px 6px; border-bottom:1px solid var(--line); }
+  .tbl tr.click { cursor:pointer; } .tbl tr.click:hover td { background:var(--primary-soft); }
+  .tbl tr.none td { color:#A3A8C3; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-weight:800; font-size:14px; }
+  .big { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .big > div { flex:1; min-width:120px; background:var(--bg); border-radius:16px; padding:14px; }
+  .big b { display:block; font-size:26px; } .big span { color:var(--muted); font-size:13px; font-weight:700; }
 
   @media (max-width:520px) {
     .card { padding:22px 18px; } .target { font-size:36px; } .grid2, .grid2b { grid-template-columns:1fr; }
+    .item { flex-wrap:wrap; }
   }
 </style>
 </head>
@@ -115,14 +149,39 @@
 </div>
 
 <main>
-  <!-- ========== STUDENT: START ========== -->
-  <section id="startScreen" class="card">
+<!-- =================== STUDENT =================== -->
+<div id="student">
+  <section id="classCard" class="card">
     <h2>Hello! 👋</h2>
-    <p class="sub">Listen, say it, and see your score.</p>
-    <label class="label" for="studentName">Your name</label>
-    <input id="studentName" placeholder="Type your name" autocomplete="off">
+    <p class="sub">Enter your class code to start.</p>
+    <label class="label" for="classCode">Class code</label>
+    <input id="classCode" placeholder="e.g. K7Q2M" autocomplete="off" style="text-transform:uppercase;letter-spacing:3px;font-weight:800" onkeydown="if(event.key==='Enter')goClass()">
+    <button class="btn full" id="classBtn" onclick="goClass()">Next →</button>
+    <div class="err" id="classErr"></div>
+  </section>
+
+  <section id="pickCard" class="card hidden">
+    <div class="head-row">
+      <div><h2 id="pickTitle"></h2><p class="sub" id="pickSub" style="margin:4px 0 0"></p></div>
+      <button class="link-btn" onclick="changeClass()">Change class</button>
+    </div>
+    <input id="nameSearch" placeholder="🔍 Find your name" oninput="renderNames()" autocomplete="off">
+    <div class="name-list" id="nameList"></div>
+    <div id="idBox" class="hidden">
+      <label class="label" for="studentId" id="idHello"></label>
+      <input id="studentId" autocomplete="off" placeholder="Your full student ID" onkeydown="if(event.key==='Enter')confirmId()">
+      <button class="btn full" id="idBtn" onclick="confirmId()">That's me →</button>
+    </div>
+    <div class="err" id="pickErr"></div>
+  </section>
+
+  <section id="startScreen" class="card hidden">
+    <div class="head-row">
+      <div><h2 id="helloName"></h2><p class="sub" id="helloSub" style="margin:4px 0 0"></p></div>
+      <button class="link-btn" onclick="notYou()">Not you?</button>
+    </div>
     <span class="label">Choose your level</span>
-    <div class="chips" id="levelChips"><span class="sub">Loading…</span></div>
+    <div class="chips" id="levelChips"></div>
     <span class="label">Choose a word list</span>
     <div class="chips" id="listChips"></div>
     <span class="label">Microphone</span>
@@ -131,18 +190,17 @@
       <button class="btn ghost" id="testBtn" onclick="testMic()">🎙️ Test</button>
     </div>
     <div id="micMeter" class="hidden"><div class="meter"><div id="micFill"></div></div><div class="mic-msg" id="micMsg"></div></div>
+    <div class="note hidden" id="limitNote"></div>
     <button class="btn full" onclick="startPractice()">Start practice →</button>
     <div class="err" id="startErr"></div>
   </section>
 
-  <!-- ========== STUDENT: PRACTICE ========== -->
   <section id="practiceScreen" class="hidden">
     <div class="bar-row">
       <button class="link-btn" onclick="backToStart()">← Lists</button>
       <div class="progress"><div id="progressFill" style="width:0"></div></div>
       <div class="count" id="count"></div>
     </div>
-
     <div class="card word-card">
       <span class="tag" id="listTag"></span>
       <p class="target" id="target"></p>
@@ -158,7 +216,6 @@
       <div class="status" id="status">Tap the mic and say it</div>
       <div class="keys">Space = record / stop · → next · ← back</div>
     </div>
-
     <div class="card result hidden" id="result">
       <div class="ring">
         <svg width="150" height="150" viewBox="0 0 150 150">
@@ -178,19 +235,109 @@
       </div>
     </div>
   </section>
+</div>
 
-  <!-- ========== TEACHER ========== -->
-  <section id="teacher" class="hidden">
-    <div class="card" id="loginCard">
-      <h2>Teacher area</h2>
-      <p class="sub">Add and manage the words students practise.</p>
-      <label class="label" for="pass">Passcode</label>
-      <input id="pass" type="password" onkeydown="if(event.key==='Enter')teacherLogin()">
-      <button class="btn full" onclick="teacherLogin()">Log in</button>
-      <div class="err" id="loginErr"></div>
+<!-- =================== STAFF =================== -->
+<div id="staff" class="hidden">
+  <section class="card" id="loginCard">
+    <h2>Teacher login</h2>
+    <p class="sub">Use the username and password from your admin.</p>
+    <label class="label" for="lUser">Username</label>
+    <input id="lUser" autocomplete="username" autocapitalize="none">
+    <label class="label" for="lPass">Password</label>
+    <input id="lPass" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')staffLogin()">
+    <button class="btn full" id="loginBtn" onclick="staffLogin()">Log in</button>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <section class="card hidden" id="pwCard">
+    <h2 id="pwTitle">Change password</h2>
+    <p class="sub" id="pwSub"></p>
+    <div id="pwCurWrap"><label class="label" for="pwCur">Current password</label><input id="pwCur" type="password" autocomplete="current-password"></div>
+    <label class="label" for="pwNew">New password</label>
+    <input id="pwNew" type="password" autocomplete="new-password">
+    <label class="label" for="pwNew2">Type it again</label>
+    <input id="pwNew2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')changePw()">
+    <div class="t-actions">
+      <button class="btn" id="pwBtn" onclick="changePw()">Save password</button>
+      <button class="link-btn" id="pwCancel" onclick="showStaff()">Cancel</button>
+    </div>
+    <div class="err" id="pwErr"></div>
+  </section>
+
+  <!-- ---------- Teacher ---------- -->
+  <div id="teacherArea" class="hidden">
+    <div class="head-row">
+      <h2 id="tHello" style="font-size:24px"></h2>
+      <div><button class="link-btn" onclick="openPw(false)">Change password</button><button class="link-btn" onclick="staffLogout()">Log out</button></div>
+    </div>
+    <div class="statusline" id="tStatus">Loading…</div>
+    <div class="tabs main">
+      <button class="tab active" data-tab="results" onclick="showTab('teacherArea','results')">📊 Results</button>
+      <button class="tab" data-tab="classes" onclick="showTab('teacherArea','classes')">🏫 Classes</button>
+      <button class="tab" data-tab="students" onclick="showTab('teacherArea','students')">👥 Students</button>
+      <button class="tab" data-tab="words" onclick="showTab('teacherArea','words')">📝 Words</button>
     </div>
 
-    <div id="teacherArea" class="hidden">
+    <div class="pane" id="pane-results">
+      <div class="card">
+        <div class="row">
+          <div><label class="label" for="rClass">Class</label><select id="rClass"></select></div>
+          <div><label class="label" for="rFrom">From</label><input type="date" id="rFrom"></div>
+          <div><label class="label" for="rTo">To</label><input type="date" id="rTo"></div>
+        </div>
+        <div class="t-actions">
+          <button class="btn" onclick="loadResults()">Show results</button>
+          <button class="btn ghost" onclick="exportCsv()">⬇️ Export CSV</button>
+        </div>
+        <div class="err" id="rErr"></div>
+      </div>
+      <div class="card hidden" id="rCard">
+        <div class="head-row">
+          <div class="tabs" style="margin:0">
+            <button class="tab active" id="rvStudents" onclick="setRView('students')">Students</button>
+            <button class="tab" id="rvWords" onclick="setRView('words')">Words</button>
+          </div>
+          <select id="rList" class="mini" onchange="renderResults()"></select>
+        </div>
+        <div id="rBody" class="tbl-wrap"></div>
+      </div>
+      <div class="card hidden" id="rDetail"></div>
+    </div>
+
+    <div class="pane hidden" id="pane-classes">
+      <div class="card">
+        <h2 style="font-size:22px">Add a class</h2>
+        <div class="row">
+          <div><label class="label" for="cName">Class name</label><input id="cName" placeholder="e.g. M2/1" onkeydown="if(event.key==='Enter')addClass()"></div>
+          <div class="shrink"><button class="btn" onclick="addClass()">Add</button></div>
+        </div>
+        <div class="err" id="cErr"></div>
+      </div>
+      <div class="card"><div id="cList"></div></div>
+    </div>
+
+    <div class="pane hidden" id="pane-students">
+      <div class="card">
+        <label class="label" for="sClass" style="margin-top:0">Class</label>
+        <select id="sClass" onchange="renderStudents()"></select>
+        <label class="label" for="roster">Paste from Excel — two columns: Student ID and Name</label>
+        <textarea id="roster" placeholder="12345	Somchai Jaidee&#10;12346	Malee Srisuk"></textarea>
+        <div class="t-actions"><button class="btn" onclick="addRoster()">Add students</button></div>
+        <div class="row" style="margin-top:4px">
+          <div><label class="label" for="sId">Or add one — Student ID</label><input id="sId" autocomplete="off"></div>
+          <div><label class="label" for="sName">Name</label><input id="sName" autocomplete="off" onkeydown="if(event.key==='Enter')addOne()"></div>
+          <div class="shrink"><button class="btn ghost" onclick="addOne()">Add</button></div>
+        </div>
+        <div class="err" id="sErr"></div><div class="ok-msg" id="sOk"></div>
+      </div>
+      <div class="card">
+        <input id="sFilter" placeholder="🔍 Search students" oninput="renderStudents()">
+        <div id="sList"></div>
+      </div>
+    </div>
+
+    <div class="pane hidden" id="pane-words">
       <div class="card">
         <h2 id="formTitle" style="font-size:22px">Add a word or sentence</h2>
         <div class="grid2">
@@ -215,7 +362,66 @@
         <div id="tList"></div>
       </div>
     </div>
-  </section>
+  </div>
+
+  <!-- ---------- Admin ---------- -->
+  <div id="adminArea" class="hidden">
+    <div class="head-row">
+      <h2 style="font-size:24px">Admin</h2>
+      <button class="link-btn" onclick="staffLogout()">Log out</button>
+    </div>
+    <div class="statusline hidden" id="aBanner"></div>
+    <div class="tabs main">
+      <button class="tab active" data-tab="teachers" onclick="showTab('adminArea','teachers')">👩‍🏫 Teachers</button>
+      <button class="tab" data-tab="usage" onclick="showTab('adminArea','usage')">📈 Usage</button>
+      <button class="tab" data-tab="settings" onclick="showTab('adminArea','settings')">⚙️ Settings</button>
+    </div>
+
+    <div class="pane" id="pane-teachers">
+      <div class="card">
+        <h2 style="font-size:22px">Add a teacher</h2>
+        <div class="row">
+          <div><label class="label" for="aName">Name</label><input id="aName" autocomplete="off"></div>
+          <div><label class="label" for="aUser">Username</label><input id="aUser" autocomplete="off" autocapitalize="none" placeholder="e.g. kru.malee"></div>
+          <div><label class="label" for="aTemp">Temporary password</label><input id="aTemp" autocomplete="off"></div>
+        </div>
+        <div class="t-actions">
+          <button class="btn" onclick="addTeacher()">Add teacher</button>
+          <button class="link-btn" onclick="$('aTemp').value = tempPw()">🎲 Make a password</button>
+        </div>
+        <div class="err" id="aErr"></div><div class="ok-msg" id="aOk"></div>
+      </div>
+      <div class="card"><div id="aList"></div></div>
+    </div>
+
+    <div class="pane hidden" id="pane-usage"><div class="card" id="uBody"></div></div>
+
+    <div class="pane hidden" id="pane-settings">
+      <div class="card">
+        <h2 style="font-size:22px">Practice limits</h2>
+        <p class="sub">The daily limit is how many tries each student can do per day.</p>
+        <div class="row">
+          <div><label class="label" for="setOn">Daily limit</label><select id="setOn"><option value="no">Off</option><option value="yes">On</option></select></div>
+          <div><label class="label" for="setLimit">Tries per student per day</label>
+            <input id="setLimit" type="number" min="1" max="500" list="limitOpts" placeholder="Pick or type">
+            <datalist id="limitOpts"><option value="10"><option value="15"><option value="20"><option value="30"><option value="40"><option value="50"></datalist></div>
+          <div><label class="label" for="setFree">Free audio hours / month</label><input id="setFree" type="number" min="0.5" step="0.5"></div>
+        </div>
+        <div class="t-actions"><button class="btn" onclick="saveSettings()">Save settings</button></div>
+        <div class="err" id="setErr"></div><div class="ok-msg" id="setOk"></div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:22px">Archive old scores</h2>
+        <p class="sub">Moves scores before this date into a new archive spreadsheet in your Google Drive. Use once per term to keep the app fast.</p>
+        <div class="row">
+          <div><label class="label" for="arcDate">Move scores before</label><input type="date" id="arcDate"></div>
+          <div class="shrink"><button class="btn ghost" onclick="archive()">Archive</button></div>
+        </div>
+        <div class="err" id="arcErr"></div><div class="ok-msg" id="arcOk"></div>
+      </div>
+    </div>
+  </div>
+</div>
 </main>
 
 <script src="config.js"></script>
@@ -226,14 +432,20 @@ const LEVELS = ['A1','A2','B1','B2','C1','C2'];
 const MAX_TRIES = 6; // retries when Azure is busy (free tier = 1 recording at a time)
 
 let allWords = [], current = [], idx = 0, busy = false, selLevel = '', selList = '';
-let teacherPass = '', teacherWords = [], editing = null;
+let cls = null, picked = -1, stu = null, limits = { today: 0, limit: 0, monthFull: false };
+let staff = null, lastPw = '', tData = null, aData = null, editing = null;
+let results = null, rView = 'students', rRows = [];
 const audioCache = {};
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /* ---------- API ---------- */
-async function apiGet(action) {
-  const r = await fetch(API_URL + '?action=' + action);
+function apiReady() {
+  if (typeof API_URL === 'undefined' || API_URL.startsWith('PASTE')) { $('classErr').textContent = 'Add your Web App URL in config.js.'; return false; }
+  return true;
+}
+async function apiGet(params) {
+  const r = await fetch(API_URL + '?' + new URLSearchParams(params).toString());
   const d = await r.json();
   if (!d.ok) throw new Error(d.error);
   return d;
@@ -246,7 +458,7 @@ async function apiPost(body) {
 }
 let tok = null, tokPromise = null;
 function refreshToken() {
-  tokPromise = apiGet('token').then(t => { tok = { token: t.token, region: t.region, at: Date.now() }; return tok; })
+  tokPromise = apiGet({ action: 'token' }).then(t => { tok = { token: t.token, region: t.region, at: Date.now() }; return tok; })
     .finally(() => { tokPromise = null; });
   return tokPromise;
 }
@@ -258,41 +470,96 @@ async function speechConfig() {
   return cfg;
 }
 
-/* ---------- Start screen ---------- */
-async function loadWords() {
+/* ---------- Student: class, name, ID ---------- */
+function showStep(id) { ['classCard','pickCard','startScreen','practiceScreen'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function studentHome() { showStep(stu ? 'startScreen' : cls ? 'pickCard' : 'classCard'); }
+
+async function goClass(codeArg) {
+  const code = String(codeArg || $('classCode').value).trim().toUpperCase();
+  if (!code) { $('classErr').textContent = 'Type your class code.'; return; }
+  if (!apiReady()) return;
+  $('classErr').textContent = ''; $('classBtn').disabled = true;
   try {
-    if (typeof API_URL === 'undefined' || API_URL.startsWith('PASTE')) throw new Error('Add your Web App URL in config.js.');
-    allWords = (await apiGet('words')).words;
-    try { $('studentName').value = localStorage.getItem('slName') || ''; } catch (e) {}
+    const d = await apiGet({ action: 'class', code });
+    cls = Object.assign({ code }, d);
+    $('classCode').value = code;
+    try { localStorage.setItem('slClass', code); } catch (e) {}
+    showPick();
+  } catch (e) { $('classErr').textContent = e.message; showStep('classCard'); }
+  $('classBtn').disabled = false;
+}
+function changeClass() {
+  cls = null; stu = null; $('classCode').value = '';
+  try { localStorage.removeItem('slClass'); } catch (e) {}
+  showStep('classCard'); $('classCode').focus();
+}
+function showPick() {
+  stu = null; picked = -1;
+  $('pickTitle').textContent = cls.className;
+  $('pickSub').textContent = 'Teacher: ' + cls.teacherName + ' · Tap your name';
+  $('nameSearch').value = ''; $('idBox').classList.add('hidden'); $('pickErr').textContent = '';
+  renderNames(); showStep('pickCard');
+}
+function renderNames() {
+  const q = $('nameSearch').value.toLowerCase();
+  $('nameList').innerHTML = cls.students.map((s, i) => ({ s, i }))
+    .filter(x => !q || x.s.name.toLowerCase().includes(q))
+    .map(({ s, i }) => `<button class="name-btn ${i === picked ? 'active' : ''}" onclick="pickName(${i})"><b>${esc(s.name)}</b><span>ID ••${esc(s.tail)}</span></button>`).join('')
+    || '<p class="sub" style="margin:8px 0">No names found. Ask your teacher to add you.</p>';
+}
+function pickName(i) {
+  picked = i; renderNames();
+  $('idHello').textContent = `Hi ${cls.students[i].name}! Type your full student ID.`;
+  $('idBox').classList.remove('hidden'); $('studentId').value = ''; $('pickErr').textContent = '';
+  $('studentId').focus();
+}
+async function confirmId() {
+  const id = $('studentId').value.trim();
+  if (picked < 0) { $('pickErr').textContent = 'Tap your name first.'; return; }
+  if (!id) { $('pickErr').textContent = 'Type your student ID.'; return; }
+  $('idBtn').disabled = true; $('pickErr').textContent = '';
+  try {
+    const d = await apiPost({ action: 'startSession', code: cls.code, n: picked, studentId: id });
+    stu = d; allWords = d.words;
+    limits = { today: d.today, limit: d.limit, monthFull: d.monthFull };
+    $('helloName').textContent = `Hi, ${d.name}! 👋`;
+    $('helloSub').textContent = `${d.className} · Teacher ${d.teacherName}`;
     const levels = LEVELS.filter(l => allWords.some(w => w.level === l));
     if (!levels.includes(selLevel)) selLevel = levels[0] || '';
-    renderChips();
-  } catch (e) { $('levelChips').innerHTML = ''; $('startErr').textContent = 'Could not load words: ' + e.message; }
+    renderChips(); updateLimitNote(); $('startErr').textContent = '';
+    showStep('startScreen');
+  } catch (e) { $('pickErr').textContent = e.message; }
+  $('idBtn').disabled = false;
 }
+function notYou() { if (!busy) showPick(); }
+function sessionEnded() { if (cls) { showPick(); $('pickErr').textContent = 'Please tap your name again.'; } }
+
+/* ---------- Student: lists ---------- */
 function renderChips() {
   const levels = LEVELS.filter(l => allWords.some(w => w.level === l));
-  $('levelChips').innerHTML = levels.map(l => `<button class="chip ${l === selLevel ? 'active' : ''}" onclick="pickLevel('${l}')">${l}</button>`).join('');
+  $('levelChips').innerHTML = levels.map(l => `<button class="chip ${l === selLevel ? 'active' : ''}" onclick="pickLevel('${l}')">${l}</button>`).join('') || '<span class="sub">Your teacher has not added words yet.</span>';
   const lists = [...new Set(allWords.filter(w => w.level === selLevel).map(w => w.list))];
   if (!lists.includes(selList)) selList = lists[0] || '';
   $('listChips').innerHTML = lists.map((l, i) => `<button class="chip ${l === selList ? 'active' : ''}" onclick="pickList(${i})">${esc(l)}</button>`).join('') || '<span class="sub">No lists yet</span>';
 }
 function pickLevel(l) { selLevel = l; selList = ''; renderChips(); }
 function pickList(i) { selList = [...new Set(allWords.filter(w => w.level === selLevel).map(w => w.list))][i]; renderChips(); }
+function limitBlock() {
+  if (limits.monthFull) return '📅 Practice is full for this month. Come back on the 1st!';
+  if (limits.limit && limits.today >= limits.limit) return `🌟 You did ${limits.limit} tries today. Great work! Come back tomorrow.`;
+  return '';
+}
+function updateLimitNote() {
+  const text = limitBlock() || (limits.limit ? `Today: ${limits.today} / ${limits.limit} tries` : '');
+  $('limitNote').textContent = text; $('limitNote').classList.toggle('hidden', !text);
+}
 function startPractice() {
-  const name = $('studentName').value.trim();
-  if (!name) { $('startErr').textContent = 'Please type your name first.'; $('studentName').focus(); return; }
   current = allWords.filter(w => w.level === selLevel && w.list === selList);
   if (!current.length) { $('startErr').textContent = 'Pick a level and a word list.'; return; }
-  $('startErr').textContent = '';
-  try { localStorage.setItem('slName', name); } catch (e) {}
-  idx = 0;
-  $('startScreen').classList.add('hidden'); $('practiceScreen').classList.remove('hidden');
-  showWord();
+  $('startErr').textContent = ''; idx = 0;
+  showStep('practiceScreen'); showWord();
 }
-function backToStart() {
-  if (busy) return;
-  $('practiceScreen').classList.add('hidden'); $('startScreen').classList.remove('hidden');
-}
+function backToStart() { if (!busy) { showStep('startScreen'); updateLimitNote(); } }
 
 /* ---------- Practice ---------- */
 function showWord() {
@@ -305,7 +572,7 @@ function showWord() {
   $('listTag').textContent = `${w.level} · ${w.list}`;
   $('count').textContent = `${idx + 1} / ${current.length}`;
   $('progressFill').style.width = ((idx + 1) / current.length * 100) + '%';
-  setStatus('Tap the mic and say it');
+  setStatus(limitBlock() || 'Tap the mic and say it');
 }
 function move(n) {
   if (!current.length || busy) return;
@@ -336,7 +603,7 @@ async function speak(slow, text) {
   } catch (e) {
     await new Promise(res => { const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = slow ? 0.6 : 0.9; u.onend = res; u.onerror = res; speechSynthesis.speak(u); });
   }
-  setBusy(false); setStatus('Tap the mic and say it');
+  setBusy(false); setStatus(limitBlock() || 'Tap the mic and say it');
 }
 
 /* ---------- Microphone: pick, capture, auto-stop on silence ---------- */
@@ -447,10 +714,14 @@ async function scorePcm(word, pcm) {
   return new Promise((res, rej) => recognizer.recognizeOnceAsync(r => { recognizer.close(); res(r); }, e => { recognizer.close(); rej(e); }));
 }
 
+function applyLimits(d) { limits = { today: d.today, limit: d.limit, monthFull: d.monthFull }; updateLimitNote(); }
+function onStudentApiError(e) { if (e && e.message === 'SESSION') sessionEnded(); }
+
 async function record() {
   if (recording && stopNow) { stopNow(); return; }
-  if (!current.length || busy) return;
-  const name = $('studentName').value.trim();
+  if (!current.length || busy || !stu) return;
+  const block = limitBlock();
+  if (block) { setStatus(block); return; }
   const w = current[idx];
   $('result').classList.add('hidden');
   setBusy(true); recording = true; $('recBtn').disabled = false;
@@ -459,6 +730,7 @@ async function record() {
     const cap = await captureSpeech(maxMs, micLevel, () => { $('micWrap').classList.add('listening'); setStatus('🔴 Listening… say it now! (tap to stop)', true); });
     recording = false; $('micWrap').classList.remove('listening'); $('recBtn').disabled = true;
     if (!cap.heard) { setBusy(false); setStatus("🙉 I couldn't hear you. Check the microphone on the start screen."); return; }
+    const seconds = Math.round(cap.pcm.byteLength / 32000 * 10) / 10;
 
     setStatus('⏳ Checking…');
     let result = null;
@@ -475,14 +747,16 @@ async function record() {
       setStatus('⏳ Waiting for your turn…');
       await sleep(1000 + Math.random() * 1200);
     }
+    limits.today++; // count straight away; the server sends the real number back
     if (!result || result.reason !== SpeechSDK.ResultReason.RecognizedSpeech) {
+      apiPost({ action: 'logUsage', st: stu.st, seconds }).then(applyLimits).catch(onStudentApiError);
       setBusy(false); setStatus("🙉 I couldn't understand that. Try again a little louder."); return;
     }
     const pr = SpeechSDK.PronunciationAssessmentResult.fromResult(result);
     showResult(pr, result.text);
-    apiPost({ action: 'saveScore', student: name, level: w.level, list: w.list, word: w.word,
+    apiPost({ action: 'saveScore', st: stu.st, level: w.level, list: w.list, word: w.word,
       score: Math.round(pr.pronunciationScore), accuracy: Math.round(pr.accuracyScore),
-      fluency: Math.round(pr.fluencyScore), heard: result.text }).catch(() => {});
+      fluency: Math.round(pr.fluencyScore), heard: result.text, seconds }).then(applyLimits).catch(onStudentApiError);
     setBusy(false); setStatus('Tap the mic to try again');
   } catch (e) {
     recording = false; $('micWrap').classList.remove('listening'); micLevel(0);
@@ -531,50 +805,213 @@ function setBusy(b) { busy = b; ['recBtn', 'listenBtn', 'slowBtn'].forEach(id =>
 function setStatus(msg, live) { $('status').textContent = msg; $('status').classList.toggle('live', !!live); }
 
 document.addEventListener('keydown', e => {
-  if ($('practiceScreen').classList.contains('hidden') || e.target.tagName === 'INPUT') return;
+  if ($('practiceScreen').classList.contains('hidden') || $('student').classList.contains('hidden') || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.code === 'Space') { e.preventDefault(); record(); }
   if (e.key === 'ArrowRight') move(1);
   if (e.key === 'ArrowLeft') move(-1);
 });
 
-/* ---------- Teacher ---------- */
+/* =================== STAFF =================== */
 function toggleMode() {
-  const toTeacher = $('teacher').classList.contains('hidden');
   if (busy) return;
-  $('teacher').classList.toggle('hidden', !toTeacher);
-  $('startScreen').classList.toggle('hidden', toTeacher);
-  $('practiceScreen').classList.add('hidden');
-  $('modeBtn').textContent = toTeacher ? '← Student' : 'Teacher';
-  if (!toTeacher) loadWords();
+  const toStaff = $('staff').classList.contains('hidden');
+  $('staff').classList.toggle('hidden', !toStaff);
+  $('student').classList.toggle('hidden', toStaff);
+  $('modeBtn').textContent = toStaff ? '← Student' : 'Teacher';
+  if (toStaff) showStaff(); else studentHome();
 }
-async function teacherLogin() {
-  $('loginErr').textContent = '';
+function saveStaff() { try { staff ? sessionStorage.setItem('slStaff', JSON.stringify(staff)) : sessionStorage.removeItem('slStaff'); } catch (e) {} }
+function showOnly(id) { ['loginCard', 'pwCard', 'teacherArea', 'adminArea'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function showStaff() {
+  if (!staff) return showOnly('loginCard');
+  if (staff.mustChange) return openPw(true);
+  if (staff.role === 'admin') { showOnly('adminArea'); loadAdmin(); }
+  else { showOnly('teacherArea'); loadTeacher(); }
+}
+async function sApi(action, body) {
+  try { return await apiPost(Object.assign({ action, t: staff && staff.token }, body || {})); }
+  catch (e) { if (e.message === 'SESSION') staffLogout('Your session ended. Please log in again.'); throw e; }
+}
+async function staffLogin() {
+  const username = $('lUser').value.trim(), password = $('lPass').value;
+  if (!username || !password) { $('loginErr').textContent = 'Enter your username and password.'; return; }
+  if (typeof API_URL === 'undefined' || API_URL.startsWith('PASTE')) { $('loginErr').textContent = 'Add your Web App URL in config.js.'; return; }
+  $('loginBtn').disabled = true; $('loginErr').textContent = '';
   try {
-    teacherPass = $('pass').value;
-    teacherWords = (await apiPost({ action: 'allWords', passcode: teacherPass })).words;
-    $('loginCard').classList.add('hidden'); $('teacherArea').classList.remove('hidden');
-    $('fLevel').innerHTML = LEVELS.map(l => `<option>${l}</option>`).join('');
-    renderTable();
+    const d = await apiPost({ action: 'login', username, password });
+    staff = { token: d.token, role: d.role, name: d.name, mustChange: d.mustChange };
+    lastPw = password; $('lPass').value = ''; saveStaff(); showStaff();
   } catch (e) { $('loginErr').textContent = e.message; }
+  $('loginBtn').disabled = false;
 }
+function staffLogout(msg) {
+  staff = null; tData = null; aData = null; results = null; lastPw = '';
+  saveStaff(); showOnly('loginCard'); $('loginErr').textContent = msg || '';
+  $('rCard').classList.add('hidden'); $('rDetail').classList.add('hidden');
+}
+function openPw(forced) {
+  showOnly('pwCard');
+  $('pwCurWrap').classList.toggle('hidden', !!(forced && lastPw));
+  $('pwTitle').textContent = forced ? 'Choose your own password' : 'Change password';
+  $('pwSub').textContent = forced ? 'First login: replace the temporary password with your own. At least 8 characters.' : 'At least 8 characters.';
+  $('pwCancel').classList.toggle('hidden', !!forced);
+  ['pwCur', 'pwNew', 'pwNew2'].forEach(id => $(id).value = ''); $('pwErr').textContent = '';
+}
+async function changePw() {
+  const cur = $('pwCurWrap').classList.contains('hidden') ? lastPw : $('pwCur').value;
+  const n1 = $('pwNew').value, n2 = $('pwNew2').value;
+  if (!cur) { $('pwErr').textContent = 'Type your current password.'; return; }
+  if (n1.length < 8) { $('pwErr').textContent = 'Use at least 8 characters.'; return; }
+  if (n1 !== n2) { $('pwErr').textContent = 'The two new passwords are different.'; return; }
+  $('pwBtn').disabled = true;
+  try {
+    await sApi('changePassword', { current: cur, newPassword: n1 });
+    staff.mustChange = false; lastPw = ''; saveStaff(); showStaff();
+  } catch (e) { $('pwErr').textContent = e.message; }
+  $('pwBtn').disabled = false;
+}
+function showTab(area, name) {
+  document.querySelectorAll(`#${area} .pane`).forEach(p => p.classList.toggle('hidden', p.id !== 'pane-' + name));
+  document.querySelectorAll(`#${area} .tabs.main .tab`).forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+}
+
+/* ---------- Teacher ---------- */
+async function loadTeacher() {
+  $('tHello').textContent = 'Hi, ' + staff.name + ' 👋';
+  try { applyT(await sApi('teacherData')); } catch (e) { $('tStatus').className = 'statusline full'; $('tStatus').textContent = '⚠️ ' + e.message; }
+}
+function applyT(d) {
+  tData = d;
+  const pct = d.status.pct, s = $('tStatus');
+  s.className = 'statusline' + (pct >= 100 ? ' full' : pct >= 80 ? ' warn' : '');
+  s.textContent = pct >= 100 ? "📅 Speech Lab: this month's practice is used up. Scoring restarts on the 1st."
+    : `🎤 Speech Lab: ${pct}% of this month's practice used`;
+  fillClassSelects(); renderClasses(); renderStudents(); renderTable();
+}
+function fillClassSelects() {
+  const act = tData.classes.filter(c => c.active);
+  const opts = act.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('') || '<option value="">No classes yet</option>';
+  ['sClass', 'rClass'].forEach(id => {
+    const v = $(id).value; $(id).innerHTML = opts;
+    if (act.some(c => c.id === v)) $(id).value = v;
+  });
+}
+const className = id => { const c = tData.classes.find(x => x.id === id); return c ? c.name : ''; };
+
+/* Classes */
+async function addClass() {
+  const name = $('cName').value.trim();
+  if (!name) { $('cErr').textContent = 'Type a class name.'; return; }
+  try { applyT(await sApi('saveClass', { cls: { name } })); $('cName').value = ''; $('cErr').textContent = ''; }
+  catch (e) { $('cErr').textContent = e.message; }
+}
+function renderClasses() {
+  $('cList').innerHTML = tData.classes.map(c => `
+    <div class="item ${c.active ? '' : 'off'}"><div class="txt"><b>${esc(c.name)}</b>
+      <span>Code <span class="code">${esc(c.code)}</span> · ${c.count} students${c.active ? '' : ' · archived'}</span></div>
+      ${c.active ? `<button class="icon-btn" onclick="showQR('${c.id}')">📱 QR</button>` : ''}
+      <button class="icon-btn" title="Rename" onclick="renameClass('${c.id}')">✏️</button>
+      <button class="icon-btn" title="${c.active ? 'Archive' : 'Restore'}" onclick="toggleClass('${c.id}')">${c.active ? '🗄️' : '♻️'}</button></div>
+    <div id="qr_${c.id}" class="qr hidden"></div>`).join('') || '<p class="sub" style="margin:0">No classes yet. Add your first class above.</p>';
+}
+function showQR(id) {
+  const c = tData.classes.find(x => x.id === id), box = $('qr_' + id);
+  if (!box.classList.contains('hidden')) { box.classList.add('hidden'); return; }
+  const link = location.origin + location.pathname + '?class=' + encodeURIComponent(c.code);
+  box.innerHTML = `<img alt="QR code for ${esc(c.name)}" src="https://api.qrserver.com/v1/create-qr-code/?size=440x440&margin=10&data=${encodeURIComponent(link)}">
+    <div class="code" style="font-size:30px;margin-top:8px">${esc(c.code)}</div><div class="link">${esc(link)}</div>`;
+  box.classList.remove('hidden');
+}
+async function renameClass(id) {
+  const c = tData.classes.find(x => x.id === id);
+  const n = prompt('New class name:', c.name);
+  if (!n || !n.trim()) return;
+  try { applyT(await sApi('saveClass', { cls: { id, name: n.trim() } })); } catch (e) { alert(e.message); }
+}
+async function toggleClass(id) {
+  const c = tData.classes.find(x => x.id === id);
+  if (c.active && !confirm(`Archive ${c.name}? Its code stops working for students. You can restore it later.`)) return;
+  try { applyT(await sApi('saveClass', { cls: { id, active: !c.active } })); } catch (e) { alert(e.message); }
+}
+
+/* Students */
+function parseRoster(text) {
+  return text.split(/\r?\n/).map(l => l.trim()).filter(Boolean).map(l => {
+    let p = l.split(/\t|,|;/).map(x => x.trim()).filter(Boolean);
+    if (p.length < 2) { const m = l.match(/^(\S+)\s+(.+)$/); p = m ? [m[1], m[2]] : [l]; }
+    if (!/\d/.test(p[0]) && /\d/.test(p[p.length - 1])) p = [p[p.length - 1], p.slice(0, -1).join(' ')]; // Name, ID order
+    return { id: p[0], name: p.slice(1).join(' ') };
+  }).filter(r => !/^(student)?\s*(id|no\.?|number)$/i.test(r.id)); // skip a header row
+}
+async function sendStudents(rows) {
+  const classId = $('sClass').value;
+  $('sErr').textContent = ''; $('sOk').textContent = '';
+  if (!classId) { $('sErr').textContent = 'Add a class first (Classes tab).'; return false; }
+  if (!rows.length) { $('sErr').textContent = 'Nothing to add.'; return false; }
+  try {
+    const d = await sApi('saveStudents', { classId, rows });
+    applyT(d); $('sOk').textContent = '✅ ' + d.message; return true;
+  } catch (e) { $('sErr').textContent = e.message; return false; }
+}
+async function addRoster() { if (await sendStudents(parseRoster($('roster').value))) $('roster').value = ''; }
+async function addOne() {
+  const id = $('sId').value.trim(), name = $('sName').value.trim();
+  if (!id || !name) { $('sErr').textContent = 'Type the student ID and name.'; return; }
+  if (await sendStudents([{ id, name }])) { $('sId').value = ''; $('sName').value = ''; $('sId').focus(); }
+}
+function renderStudents() {
+  const cid = $('sClass').value, q = $('sFilter').value.toLowerCase();
+  const act = tData.classes.filter(c => c.active);
+  const list = tData.students.map((s, k) => ({ s, k }))
+    .filter(x => x.s.classId === cid && (!q || (x.s.name + ' ' + x.s.id).toLowerCase().includes(q)))
+    .sort((a, b) => a.s.name.localeCompare(b.s.name));
+  $('sList').innerHTML = list.map(({ s, k }) => `
+    <div class="item ${s.active ? '' : 'off'}"><div class="txt"><b>${esc(s.name)}</b><span>ID ${esc(s.id)}${s.active ? '' : ' · inactive'}</span></div>
+      <select class="mini" title="Move to another class" onchange="moveStudent(${k}, this)">${act.map(c => `<option value="${c.id}" ${c.id === s.classId ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <button class="icon-btn" title="Edit name" onclick="renameStudent(${k})">✏️</button>
+      <button class="icon-btn" title="${s.active ? 'Deactivate' : 'Activate'}" onclick="toggleStudent(${k})">${s.active ? '🚫' : '✅'}</button></div>`).join('')
+    || '<p class="sub" style="margin:14px 0 0">No students in this class yet.</p>';
+}
+async function updStudent(s, extra) {
+  try { applyT(await sApi('updateStudent', Object.assign({ classId: s.classId, studentId: s.id }, extra))); }
+  catch (e) { alert(e.message); renderStudents(); }
+}
+function moveStudent(k, sel) {
+  const s = tData.students[k];
+  if (sel.value === s.classId) return;
+  if (!confirm(`Move ${s.name} to ${className(sel.value)}? Old scores stay with the old class.`)) { sel.value = s.classId; return; }
+  updStudent(s, { newClassId: sel.value });
+}
+function renameStudent(k) {
+  const s = tData.students[k];
+  const n = prompt('Student name:', s.name);
+  if (n && n.trim() && n.trim() !== s.name) updStudent(s, { name: n.trim() });
+}
+function toggleStudent(k) {
+  const s = tData.students[k];
+  if (s.active && !confirm(`Deactivate ${s.name}? They disappear from the class list. Scores are kept.`)) return;
+  updStudent(s, { active: !s.active });
+}
+
+/* Words */
 function renderTable() {
-  const q = $('tFilter').value.toLowerCase();
-  $('listNames').innerHTML = [...new Set(teacherWords.map(w => w.list))].map(l => `<option value="${esc(l)}">`).join('');
+  const words = tData.words, q = $('tFilter').value.toLowerCase();
+  $('listNames').innerHTML = [...new Set(words.map(w => w.list))].map(l => `<option value="${esc(l)}">`).join('');
   const groups = {};
-  teacherWords.filter(w => !q || (w.word + ' ' + w.list + ' ' + w.hint).toLowerCase().includes(q))
+  words.filter(w => !q || (w.word + ' ' + w.list + ' ' + w.hint).toLowerCase().includes(q))
     .forEach(w => { const k = w.level + '|' + w.list; (groups[k] = groups[k] || []).push(w); });
   const keys = Object.keys(groups).sort((a, b) => LEVELS.indexOf(a.split('|')[0]) - LEVELS.indexOf(b.split('|')[0]) || a.localeCompare(b));
   $('tList').innerHTML = keys.map(k => {
     const [lvl, list] = k.split('|');
     return `<div class="list-group"><h4><span class="lvl">${lvl}</span>${esc(list)} <span style="color:var(--muted);font-weight:600">(${groups[k].length})</span></h4>` +
       groups[k].map(w => `<div class="item ${w.visible ? '' : 'off'}"><div class="txt"><b>${esc(w.word)}</b><span>${w.hint ? esc(w.hint) : '&nbsp;'}${w.visible ? '' : ' · hidden'}</span></div>
-        <button class="icon-btn" title="Listen" onclick="speak(false, ${JSON.stringify(w.word).replace(/"/g, '&quot;')})">🔊</button>
+        <button class="icon-btn" title="Listen" onclick="speak(false, ${esc(JSON.stringify(w.word))})">🔊</button>
         <button class="icon-btn" title="Edit" onclick="editWord(${w.row})">✏️</button>
         <button class="icon-btn" title="Delete" onclick="deleteWord(${w.row})">🗑️</button></div>`).join('') + '</div>';
-  }).join('') || '<p class="sub" style="margin-top:16px">No words found.</p>';
+  }).join('') || '<p class="sub" style="margin-top:16px">No words yet. Add your first word above.</p>';
 }
 function editWord(row) {
-  const w = teacherWords.find(x => x.row === row); if (!w) return;
+  const w = tData.words.find(x => x.row === row); if (!w) return;
   editing = w;
   $('fLevel').value = w.level; $('fList').value = w.list; $('fWord').value = w.word; $('fHint').value = w.hint;
   $('fVisible').value = w.visible ? 'yes' : 'no';
@@ -593,27 +1030,222 @@ async function saveWord() {
   if (!word) { $('formErr').textContent = 'Enter a word or sentence.'; return; }
   $('saveBtn').disabled = true;
   try {
-    const d = await apiPost({ action: 'saveWord', passcode: teacherPass, word: {
+    applyT(await sApi('saveWord', { word: {
       row: editing ? editing.row : null, originalWord: editing ? editing.word : null,
-      level: $('fLevel').value, list, word, hint: $('fHint').value.trim(), visible: $('fVisible').value === 'yes' } });
-    teacherWords = d.words; resetForm(); renderTable(); $('fWord').focus();
+      level: $('fLevel').value, list, word, hint: $('fHint').value.trim(), visible: $('fVisible').value === 'yes' } }));
+    resetForm(); $('fWord').focus();
   } catch (e) { $('formErr').textContent = e.message; }
   $('saveBtn').disabled = false;
 }
 async function deleteWord(row) {
-  const w = teacherWords.find(x => x.row === row); if (!w) return;
+  const w = tData.words.find(x => x.row === row); if (!w) return;
   if (!confirm(`Delete "${w.word}"?`)) return;
-  try { teacherWords = (await apiPost({ action: 'deleteWord', passcode: teacherPass, row, originalWord: w.word })).words; renderTable(); }
+  try { applyT(await sApi('deleteWord', { row, originalWord: w.word })); }
   catch (e) { $('formErr').textContent = e.message; }
 }
 function previewWord() { const t = $('fWord').value.trim(); if (t) speak(false, t); }
 
-/* ---------- Utils ---------- */
-function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+/* Results */
+async function loadResults() {
+  const classId = $('rClass').value;
+  if (!classId) { $('rErr').textContent = 'Add a class first (Classes tab).'; return; }
+  $('rErr').textContent = 'Loading…';
+  try {
+    const d = await sApi('results', { classId, from: $('rFrom').value, to: $('rTo').value });
+    results = Object.assign({ className: className(classId) }, d);
+    const lists = [...new Set(d.attempts.map(a => a.list))].sort();
+    $('rList').innerHTML = '<option value="">All word lists</option>' + lists.map(l => `<option>${esc(l)}</option>`).join('');
+    $('rErr').textContent = d.truncated ? 'Showing the latest 5,000 tries. Choose fewer dates to see older ones.' : '';
+    $('rCard').classList.remove('hidden'); $('rDetail').classList.add('hidden');
+    renderResults();
+  } catch (e) { $('rErr').textContent = e.message; }
+}
+function filtered() { const l = $('rList').value; return results.attempts.filter(a => !l || a.list === l); }
+function avg(a) { return a.length ? Math.round(a.reduce((s, x) => s + x, 0) / a.length) : 0; }
+function scoreTag(v) { return `<span class="pill ${v >= 80 ? 'good' : v >= 60 ? 'ok' : 'bad'}">${v}</span>`; }
+function fmtDate(iso) { return new Date(iso).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+function setRView(v) {
+  rView = v;
+  $('rvStudents').classList.toggle('active', v === 'students'); $('rvWords').classList.toggle('active', v === 'words');
+  renderResults();
+}
+function renderResults() {
+  if (!results) return;
+  const att = filtered();
+  $('rDetail').classList.add('hidden');
+  if (rView === 'students') {
+    const by = {};
+    att.forEach(a => (by[a.id] = by[a.id] || []).push(a));
+    const roster = results.students.slice();
+    Object.keys(by).forEach(id => { if (!roster.some(s => s.id === id)) roster.push({ id, name: by[id][0].name + ' (not in class now)' }); });
+    rRows = roster.map(s => {
+      const a = by[s.id] || [], sc = a.map(x => x.score);
+      return { s, n: a.length, avg: avg(sc), best: sc.length ? Math.max(...sc) : 0, last: a.length ? a[a.length - 1].date : '' };
+    }).sort((x, y) => (y.n > 0) - (x.n > 0) || x.s.name.localeCompare(y.s.name));
+    const done = rRows.filter(r => r.n).length;
+    $('rBody').innerHTML = `<p class="sub" style="margin:4px 0 10px">${done} of ${rRows.length} students practised · ${att.length} tries · class average ${att.length ? avg(att.map(a => a.score)) : '—'}</p>
+      <table class="tbl"><tr><th>ID</th><th>Name</th><th>Tries</th><th>Avg</th><th>Best</th><th>Last practised</th></tr>` +
+      rRows.map((r, i) => `<tr class="${r.n ? 'click' : 'none'}" ${r.n ? `onclick="showStudentResults(${i})"` : ''}><td>${esc(r.s.id)}</td><td>${esc(r.s.name)}</td><td>${r.n || '—'}</td><td>${r.n ? scoreTag(r.avg) : '—'}</td><td>${r.n ? r.best : '—'}</td><td>${r.last ? fmtDate(r.last) : 'Not yet'}</td></tr>`).join('') + '</table>';
+  } else {
+    const by = {};
+    att.forEach(a => { (by[a.word] = by[a.word] || { sc: [], kids: new Set() }).sc.push(a.score); by[a.word].kids.add(a.id); });
+    const rows = Object.keys(by).map(w => ({ w, n: by[w].sc.length, kids: by[w].kids.size, avg: avg(by[w].sc) })).sort((a, b) => a.avg - b.avg);
+    $('rBody').innerHTML = rows.length ? `<p class="sub" style="margin:4px 0 10px">Hardest words first</p><table class="tbl"><tr><th>Word</th><th>Tries</th><th>Students</th><th>Avg</th></tr>` +
+      rows.map(r => `<tr><td>${esc(r.w)}</td><td>${r.n}</td><td>${r.kids}</td><td>${scoreTag(r.avg)}</td></tr>`).join('') + '</table>'
+      : '<p class="sub">No tries in these dates.</p>';
+  }
+}
+function showStudentResults(i) {
+  const r = rRows[i], a = filtered().filter(x => x.id === r.s.id), pts = a.map(x => x.score);
+  const by = {};
+  a.forEach(x => (by[x.word] = by[x.word] || []).push(x.score));
+  const weak = Object.keys(by).map(w => ({ w, avg: avg(by[w]) })).sort((x, y) => x.avg - y.avg).slice(0, 5);
+  const W = 600, H = 90;
+  const line = pts.length > 1 ? pts.map((p, j) => `${Math.round(j / (pts.length - 1) * W)},${Math.round(H - 4 - p / 100 * (H - 8))}`).join(' ') : '';
+  $('rDetail').innerHTML = `
+    <div class="head-row"><h2 style="font-size:22px">${esc(r.s.name)} <span style="color:var(--muted);font-size:15px">ID ${esc(r.s.id)}</span></h2>
+      <button class="link-btn" onclick="$('rDetail').classList.add('hidden')">✕ Close</button></div>
+    <div class="big"><div><b>${a.length}</b><span>Tries</span></div><div><b>${avg(pts)}</b><span>Average</span></div>
+      <div><b>${Math.max(...pts)}</b><span>Best</span></div><div><b>${Object.keys(by).length}</b><span>Different words</span></div></div>
+    ${line ? `<span class="label">Score over time (oldest → newest)</span><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="background:var(--bg);border-radius:12px"><polyline points="${line}" fill="none" stroke="#4F46E5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>` : ''}
+    <span class="label">Weakest words</span>
+    <div class="words" style="justify-content:flex-start">${weak.map(x => `<span class="w ${x.avg >= 80 ? 'good' : x.avg >= 60 ? 'ok' : 'bad'}" style="font-size:16px">${esc(x.w)} · ${x.avg}</span>`).join('')}</div>
+    <span class="label">Latest tries</span>
+    <div class="tbl-wrap"><table class="tbl"><tr><th>Date</th><th>Word</th><th>Score</th><th>Heard</th></tr>
+      ${a.slice(-50).reverse().map(x => `<tr><td style="white-space:nowrap">${fmtDate(x.date)}</td><td>${esc(x.word)}</td><td>${scoreTag(x.score)}</td><td>${esc(x.heard)}</td></tr>`).join('')}</table></div>`;
+  $('rDetail').classList.remove('hidden');
+  $('rDetail').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function exportCsv() {
+  if (!results) { $('rErr').textContent = 'Click "Show results" first.'; return; }
+  const head = ['Date', 'Student ID', 'Name', 'Class', 'Word list', 'Level', 'Word', 'Score', 'Accuracy', 'Fluency', 'Heard'];
+  const q = v => { v = String(v ?? ''); if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const lines = [head].concat(filtered().map(a => [new Date(a.date).toLocaleString(), a.id, a.name, results.className, a.list, a.level, a.word, a.score, a.accuracy, a.fluency, a.heard]))
+    .map(r => r.map(q).join(','));
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\n')], { type: 'text/csv' }));
+  link.download = `speech-lab-${results.className.replace(/[^\w-]+/g, '_')}-${$('rFrom').value}-to-${$('rTo').value}.csv`;
+  link.click();
+}
 
+/* ---------- Admin ---------- */
+async function loadAdmin() {
+  try { applyA(await sApi('adminData')); }
+  catch (e) { $('aBanner').className = 'statusline full'; $('aBanner').textContent = '⚠️ ' + e.message; }
+}
+function applyA(d) {
+  aData = d;
+  const u = d.usage, pct = Math.round(u.seconds / (u.freeHours * 3600) * 100), b = $('aBanner');
+  b.className = 'statusline' + (pct >= 100 ? ' full' : ' warn') + (pct < 80 ? ' hidden' : '');
+  b.textContent = pct >= 100 ? `📅 Free hours used up (${pct}%). Scoring is paused until ${u.reset}.`
+    : `⚠️ ${pct}% of this month's free hours used. Resets ${u.reset}.`;
+  renderTeachersA(); renderUsage();
+  $('setOn').value = d.settings.dailyLimitOn ? 'yes' : 'no';
+  $('setLimit').value = d.settings.dailyLimit;
+  $('setFree').value = d.settings.freeHours;
+}
+function tempPw() {
+  const c = 'abcdefghjkmnpqrstuvwxyz23456789'; let p = '';
+  const r = crypto.getRandomValues(new Uint32Array(8));
+  for (let i = 0; i < 8; i++) p += c[r[i] % c.length];
+  return p;
+}
+function renderTeachersA() {
+  $('aList').innerHTML = aData.teachers.map((t, i) => `
+    <div class="item ${t.active ? '' : 'off'}"><div class="txt"><b>${esc(t.name)}</b>
+      <span>@${esc(t.username)} · ${t.classes} classes · ${t.attempts} tries this month${t.mustChange ? ' · ⏳ has not set own password' : ''}${t.active ? '' : ' · inactive'}</span></div>
+      <button class="icon-btn" title="Edit" onclick="editTeacher(${i})">✏️</button>
+      <button class="icon-btn" title="Reset password" onclick="resetTeacher(${i})">🔑</button>
+      <button class="icon-btn" title="${t.active ? 'Deactivate' : 'Activate'}" onclick="toggleTeacher(${i})">${t.active ? '🚫' : '✅'}</button></div>`).join('')
+    || '<p class="sub" style="margin:0">No teachers yet.</p>';
+}
+async function addTeacher() {
+  const name = $('aName').value.trim(), username = $('aUser').value.trim().toLowerCase(), temp = $('aTemp').value.trim();
+  $('aErr').textContent = ''; $('aOk').textContent = '';
+  if (!name || !username || !temp) { $('aErr').textContent = 'Fill in name, username and temporary password.'; return; }
+  try {
+    applyA(await sApi('saveTeacher', { teacher: { name, username }, tempPassword: temp }));
+    $('aOk').textContent = `✅ Added. Give ${name}: username "${username}", temporary password "${temp}". They choose their own password at first login.`;
+    ['aName', 'aUser', 'aTemp'].forEach(id => $(id).value = '');
+  } catch (e) { $('aErr').textContent = e.message; }
+}
+async function editTeacher(i) {
+  const t = aData.teachers[i];
+  const name = prompt('Teacher name:', t.name); if (!name || !name.trim()) return;
+  const username = prompt('Username:', t.username); if (!username || !username.trim()) return;
+  try { applyA(await sApi('saveTeacher', { teacher: { id: t.id, name: name.trim(), username: username.trim().toLowerCase() } })); }
+  catch (e) { alert(e.message); }
+}
+async function resetTeacher(i) {
+  const t = aData.teachers[i], p = tempPw();
+  if (!confirm(`Give ${t.name} a new temporary password?`)) return;
+  try {
+    applyA(await sApi('saveTeacher', { teacher: { id: t.id }, tempPassword: p }));
+    alert(`New temporary password for ${t.name}: ${p}\n\nThey will choose their own password at the next login.`);
+  } catch (e) { alert(e.message); }
+}
+async function toggleTeacher(i) {
+  const t = aData.teachers[i];
+  if (t.active && !confirm(`Deactivate ${t.name}? They can't log in and their class codes stop working until you activate them again.`)) return;
+  try { applyA(await sApi('saveTeacher', { teacher: { id: t.id, active: !t.active } })); } catch (e) { alert(e.message); }
+}
+function miniTable(head, rows) {
+  return rows.length ? `<div class="tbl-wrap"><table class="tbl"><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`
+    : '<p class="sub" style="margin:0">No data yet.</p>';
+}
+function renderUsage() {
+  const u = aData.usage, free = u.freeHours * 3600, pct = Math.round(u.seconds / free * 100);
+  const per = u.attempts ? u.seconds / u.attempts : 3;
+  const color = pct >= 100 ? 'var(--bad)' : pct >= 80 ? 'var(--ok)' : 'var(--good)';
+  $('uBody').innerHTML = `
+    <h2 style="font-size:22px">This month (${esc(u.month)})</h2>
+    <div class="big">
+      <div><b>${(u.seconds / 3600).toFixed(2)} h</b><span>of ${u.freeHours} free hours</span></div>
+      <div><b style="color:${color}">${pct}%</b><span>used</span></div>
+      <div><b>${u.attempts}</b><span>tries counted</span></div>
+      <div><b>~${Math.max(0, Math.round((free - u.seconds) / per))}</b><span>tries left (about)</span></div>
+    </div>
+    <div class="meter" style="height:16px;margin-top:16px"><div style="width:${Math.min(100, pct)}%;background:${color}"></div></div>
+    <p class="sub" style="margin:8px 0 0">Resets on ${esc(u.reset)}. This is the app's own count; the Azure portal (Metrics) is the exact record.</p>
+    <span class="label">Busiest days this month</span>${miniTable(['Day', 'Tries'], aData.busyDays.map(x => [x.day, x.attempts]))}
+    <span class="label">Top classes this month</span>${miniTable(['Class', 'Teacher', 'Tries'], aData.topClasses.map(x => [x.name, x.teacher, x.attempts]))}
+    <span class="label">Past months</span>${miniTable(['Month', 'Hours', 'Tries'], aData.history.slice().reverse().map(x => [x.month, (x.seconds / 3600).toFixed(2), x.attempts]))}`;
+}
+async function saveSettings() {
+  $('setErr').textContent = ''; $('setOk').textContent = '';
+  try {
+    applyA(await sApi('saveSettings', { dailyLimitOn: $('setOn').value === 'yes', dailyLimit: Number($('setLimit').value), freeHours: Number($('setFree').value) }));
+    $('setOk').textContent = '✅ Saved. Students see the new limit the next time they tap their name.';
+  } catch (e) { $('setErr').textContent = e.message; }
+}
+async function archive() {
+  const before = $('arcDate').value;
+  $('arcErr').textContent = ''; $('arcOk').textContent = '';
+  if (!before) { $('arcErr').textContent = 'Pick a date.'; return; }
+  if (!confirm(`Move all scores before ${before} into a new archive spreadsheet? Teachers will no longer see them in Results.`)) return;
+  try {
+    const d = await sApi('archiveScores', { before });
+    applyA(d);
+    $('arcOk').innerHTML = `✅ ${esc(d.message)} <a href="${esc(d.archiveUrl)}" target="_blank" rel="noopener">Open the archive</a>`;
+  } catch (e) { $('arcErr').textContent = e.message; }
+}
+
+/* ---------- Utils & start ---------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function ymd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+$('fLevel').innerHTML = LEVELS.map(l => `<option>${l}</option>`).join('');
+$('rTo').value = ymd(new Date());
+$('rFrom').value = ymd(new Date(Date.now() - 30 * 864e5));
+try { staff = JSON.parse(sessionStorage.getItem('slStaff') || 'null'); } catch (e) {}
 listMics();
-loadWords();
-if (typeof API_URL !== 'undefined' && !API_URL.startsWith('PASTE')) { refreshToken().catch(() => {}); setInterval(() => refreshToken().catch(() => {}), 90000); }
+if (apiReady()) {
+  refreshToken().catch(() => {});
+  setInterval(() => refreshToken().catch(() => {}), 90000);
+  let code = new URLSearchParams(location.search).get('class');
+  if (!code) { try { code = localStorage.getItem('slClass'); } catch (e) {} }
+  if (code) goClass(code);
+}
 </script>
 </body>
 </html>
