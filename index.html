@@ -42,6 +42,10 @@
   .btn:active { transform:scale(.97); }
   .btn.ghost { background:var(--primary-soft); color:var(--primary); box-shadow:none; }
   .btn.full { width:100%; margin-top:24px; }
+  .mic-row { display:flex; gap:10px; } .mic-row select { flex:1; } .mic-row .btn { padding:12px 18px; font-size:16px; white-space:nowrap; }
+  .meter { height:12px; background:#E3E6F0; border-radius:99px; overflow:hidden; margin-top:12px; }
+  .meter > div { height:100%; width:0; background:var(--good); border-radius:99px; transition:width .08s; }
+  .mic-msg { font-weight:700; font-size:15px; margin-top:8px; color:var(--muted); }
   .err { color:var(--bad); font-size:15px; font-weight:600; margin-top:10px; min-height:1px; }
 
   /* Practice */
@@ -61,8 +65,7 @@
   .mic { width:104px; height:104px; border-radius:50%; background:var(--mic); color:#fff; font-size:42px; display:grid; place-items:center; box-shadow:0 10px 26px rgba(255,90,95,.4); position:relative; z-index:1; transition:transform .15s; }
   .mic:active { transform:scale(.94); }
   .pulse { position:absolute; width:104px; height:104px; border-radius:50%; background:var(--mic); opacity:0; }
-  .listening .pulse { animation:pulse 1.4s ease-out infinite; }
-  .listening .pulse.p2 { animation-delay:.7s; }
+  .listening .mic { background:#E5484D; }
   @keyframes pulse { 0%{transform:scale(1);opacity:.45} 100%{transform:scale(1.9);opacity:0} }
   .status { text-align:center; font-weight:700; color:var(--muted); min-height:26px; margin-top:6px; }
   .status.live { color:var(--mic); }
@@ -122,6 +125,12 @@
     <div class="chips" id="levelChips"><span class="sub">Loading…</span></div>
     <span class="label">Choose a word list</span>
     <div class="chips" id="listChips"></div>
+    <span class="label">Microphone</span>
+    <div class="mic-row">
+      <select id="micSel" onchange="pickMic(this.value)"><option value="">Default microphone</option></select>
+      <button class="btn ghost" id="testBtn" onclick="testMic()">🎙️ Test</button>
+    </div>
+    <div id="micMeter" class="hidden"><div class="meter"><div id="micFill"></div></div><div class="mic-msg" id="micMsg"></div></div>
     <button class="btn full" onclick="startPractice()">Start practice →</button>
     <div class="err" id="startErr"></div>
   </section>
@@ -147,7 +156,7 @@
         <button class="mic" id="recBtn" onclick="record()" aria-label="Record">🎙️</button>
       </div>
       <div class="status" id="status">Tap the mic and say it</div>
-      <div class="keys">Space = record · → next · ← back</div>
+      <div class="keys">Space = record / stop · → next · ← back</div>
     </div>
 
     <div class="card result hidden" id="result">
@@ -330,50 +339,144 @@ async function speak(slow, text) {
   setBusy(false); setStatus('Tap the mic and say it');
 }
 
-/* ---------- Record & score (with auto-retry when Azure is busy) ---------- */
+/* ---------- Microphone: pick, capture, auto-stop on silence ---------- */
+let micStream = null, micId = '', stopNow = null, recording = false;
+try { micId = localStorage.getItem('slMic') || ''; } catch (e) {}
+
+async function getMic() {
+  if (micStream && micStream.active) return micStream;
+  const base = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: micId ? { ...base, deviceId: { exact: micId } } : base });
+  } catch (e) {
+    if (micId) { micId = ''; micStream = await navigator.mediaDevices.getUserMedia({ audio: base }); } else throw e;
+  }
+  listMics();
+  return micStream;
+}
+async function listMics() {
+  try {
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput');
+    $('micSel').innerHTML = '<option value="">Default microphone</option>' +
+      devs.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === micId ? 'selected' : ''}>${esc(d.label || 'Microphone ' + (i + 1))}</option>`).join('');
+  } catch (e) {}
+}
+function pickMic(id) {
+  micId = id;
+  try { localStorage.setItem('slMic', id); } catch (e) {}
+  if (micStream) { micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+}
+
+// Records until ~0.9 s of silence after speech (or tap to stop). Returns 16 kHz 16-bit PCM.
+async function captureSpeech(maxMs, onLevel, onStart) {
+  const stream = await getMic();
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  await ctx.resume();
+  const src = ctx.createMediaStreamSource(stream);
+  const proc = ctx.createScriptProcessor(4096, 1, 1);
+  const chunks = [];
+  let started = false, lastVoice = 0, floor = 0, done = false;
+  const t0 = performance.now();
+  return new Promise(res => {
+    const finish = () => {
+      if (done) return; done = true; stopNow = null;
+      proc.disconnect(); src.disconnect();
+      const rate = ctx.sampleRate; ctx.close();
+      onLevel(0);
+      res({ heard: started, pcm: toPcm16k(chunks, rate) });
+    };
+    stopNow = finish;
+    onStart();
+    proc.onaudioprocess = e => {
+      if (done) return;
+      const d = e.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(d));
+      let s = 0; for (let i = 0; i < d.length; i++) s += d[i] * d[i];
+      const rms = Math.sqrt(s / d.length), now = performance.now() - t0;
+      onLevel(Math.min(1, rms / 0.12));
+      if (now < 250) { floor = Math.min(0.03, Math.max(floor, rms)); return; }
+      const threshold = Math.max(0.012, floor * 2.5);
+      if (rms > threshold) { started = true; lastVoice = now; }
+      if (!started && now > 6000) finish();
+      else if (started && now - lastVoice > 900) finish();
+      else if (now > maxMs) finish();
+    };
+    src.connect(proc); proc.connect(ctx.destination);
+  });
+}
+function toPcm16k(chunks, rate) {
+  const len = chunks.reduce((n, c) => n + c.length, 0);
+  const all = new Float32Array(len); let o = 0;
+  chunks.forEach(c => { all.set(c, o); o += c.length; });
+  const ratio = rate / 16000, outLen = Math.floor(len / ratio);
+  const out = new Int16Array(outLen);
+  for (let i = 0; i < outLen; i++) {
+    const p = i * ratio, j = Math.floor(p), f = p - j;
+    const v = (all[j] || 0) * (1 - f) + (all[j + 1] || 0) * f;
+    out[i] = Math.max(-1, Math.min(1, v)) * 0x7fff;
+  }
+  return out.buffer;
+}
+function micLevel(l) {
+  $('recBtn').style.boxShadow = `0 10px 26px rgba(255,90,95,.4), 0 0 0 ${Math.round(l * 26)}px rgba(255,90,95,.22)`;
+}
+
+async function testMic() {
+  if (busy) return;
+  const btn = $('testBtn'); btn.disabled = true;
+  $('micMeter').classList.remove('hidden'); $('micMsg').textContent = 'Say something…';
+  let peak = 0;
+  try {
+    await captureSpeech(4000, l => { peak = Math.max(peak, l); $('micFill').style.width = (l * 100) + '%'; }, () => {});
+    $('micMsg').textContent = peak > 0.15 ? '✅ Microphone works!' : '⚠️ Very quiet — pick another microphone above.';
+  } catch (e) { $('micMsg').textContent = '⚠️ Microphone blocked. Click the 🔒 icon in the address bar and allow the microphone.'; }
+  $('micFill').style.width = '0'; btn.disabled = false;
+}
+
+/* ---------- Score with Azure (retries when busy; student does not repeat) ---------- */
 function isBusyError(text) { return /429|too many|throttl|concurren|quota/i.test(String(text || '')); }
 
-function recognizeOnce(word, onReady) {
-  return speechConfig().then(cfg => new Promise((res, rej) => {
-    const recognizer = new SpeechSDK.SpeechRecognizer(cfg, SpeechSDK.AudioConfig.fromDefaultMicrophoneInput());
-    const pa = new SpeechSDK.PronunciationAssessmentConfig(word,
-      SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,
-      SpeechSDK.PronunciationAssessmentGranularity.Phoneme, true);
-    pa.applyTo(recognizer);
-    recognizer.sessionStarted = () => onReady();
-    recognizer.recognizeOnceAsync(r => { recognizer.close(); res(r); }, e => { recognizer.close(); rej(e); });
-  }));
+async function scorePcm(word, pcm) {
+  const cfg = await speechConfig();
+  const push = SpeechSDK.AudioInputStream.createPushStream(SpeechSDK.AudioStreamFormat.getWaveFormatPCM(16000, 16, 1));
+  push.write(pcm.slice(0)); push.close();
+  const recognizer = new SpeechSDK.SpeechRecognizer(cfg, SpeechSDK.AudioConfig.fromStreamInput(push));
+  new SpeechSDK.PronunciationAssessmentConfig(word,
+    SpeechSDK.PronunciationAssessmentGradingSystem.HundredMark,
+    SpeechSDK.PronunciationAssessmentGranularity.Phoneme, true).applyTo(recognizer);
+  return new Promise((res, rej) => recognizer.recognizeOnceAsync(r => { recognizer.close(); res(r); }, e => { recognizer.close(); rej(e); }));
 }
 
 async function record() {
+  if (recording && stopNow) { stopNow(); return; }
   if (!current.length || busy) return;
   const name = $('studentName').value.trim();
   const w = current[idx];
   $('result').classList.add('hidden');
-  setBusy(true); setStatus('Getting ready…');
+  setBusy(true); recording = true; $('recBtn').disabled = false;
   try {
+    const maxMs = Math.min(20000, 4000 + w.word.length * 150);
+    const cap = await captureSpeech(maxMs, micLevel, () => { $('micWrap').classList.add('listening'); setStatus('🔴 Listening… say it now! (tap to stop)', true); });
+    recording = false; $('micWrap').classList.remove('listening'); $('recBtn').disabled = true;
+    if (!cap.heard) { setBusy(false); setStatus("🙉 I couldn't hear you. Check the microphone on the start screen."); return; }
+
+    setStatus('⏳ Checking…');
     let result = null;
     for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
-      try {
-        result = await recognizeOnce(w.word, () => { $('micWrap').classList.add('listening'); setStatus('🔴 Listening… say it now!', true); });
-      } catch (e) {
-        if (isBusyError(e) && attempt < MAX_TRIES) { result = null; }
-        else throw e;
-      }
-      $('micWrap').classList.remove('listening');
+      try { result = await scorePcm(w.word, cap.pcm); }
+      catch (e) { if (isBusyError(e) && attempt < MAX_TRIES) result = null; else throw e; }
       if (result && result.reason === SpeechSDK.ResultReason.Canceled) {
         const details = SpeechSDK.CancellationDetails.fromResult(result);
         const busyErr = details.ErrorCode === SpeechSDK.CancellationErrorCode.TooManyRequests || isBusyError(details.errorDetails);
-        if (busyErr && attempt < MAX_TRIES) { result = null; }
-        else throw new Error(details.errorDetails || 'Recognition canceled');
+        if (busyErr && attempt < MAX_TRIES) result = null;
+        else throw new Error(details.errorDetails || 'Scoring canceled');
       }
       if (result) break;
       setStatus('⏳ Waiting for your turn…');
-      await sleep(1200 + Math.random() * 1300);
+      await sleep(1000 + Math.random() * 1200);
     }
     if (!result || result.reason !== SpeechSDK.ResultReason.RecognizedSpeech) {
-      setBusy(false); setStatus("🙉 I couldn't hear you. Move closer to the mic and try again.");
-      return;
+      setBusy(false); setStatus("🙉 I couldn't understand that. Try again a little louder."); return;
     }
     const pr = SpeechSDK.PronunciationAssessmentResult.fromResult(result);
     showResult(pr, result.text);
@@ -382,9 +485,11 @@ async function record() {
       fluency: Math.round(pr.fluencyScore), heard: result.text }).catch(() => {});
     setBusy(false); setStatus('Tap the mic to try again');
   } catch (e) {
-    $('micWrap').classList.remove('listening');
+    recording = false; $('micWrap').classList.remove('listening'); micLevel(0);
     setBusy(false);
-    setStatus(isBusyError(e && (e.message || e)) ? '⏳ Lots of students right now — please try again.' : '⚠️ ' + (e.message || e) + ' — check the microphone permission.');
+    const msg = String((e && (e.message || e)) || '');
+    setStatus(/NotAllowed|Permission|denied/i.test(msg) ? '⚠️ Microphone blocked. Click the 🔒 icon in the address bar and allow it.'
+      : isBusyError(msg) ? '⏳ Lots of students right now — please try again.' : '⚠️ ' + msg);
   }
 }
 
@@ -506,6 +611,7 @@ function previewWord() { const t = $('fWord').value.trim(); if (t) speak(false, 
 /* ---------- Utils ---------- */
 function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+listMics();
 loadWords();
 if (typeof API_URL !== 'undefined' && !API_URL.startsWith('PASTE')) { refreshToken().catch(() => {}); setInterval(() => refreshToken().catch(() => {}), 90000); }
 </script>
