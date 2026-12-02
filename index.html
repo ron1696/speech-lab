@@ -80,6 +80,10 @@
   .listening .mic { background:#E5484D; }
   .status { text-align:center; font-weight:700; color:var(--muted); min-height:26px; margin-top:6px; }
   .status.live { color:var(--mic); }
+  .dots { display:flex; flex-wrap:wrap; gap:7px; justify-content:center; margin:0 0 14px; }
+  .dot { width:14px; height:14px; border-radius:50%; background:#D9DCE8; padding:0; }
+  .dot.cur { outline:2px solid var(--primary); outline-offset:2px; }
+  .dot.d-good { background:var(--good); } .dot.d-ok { background:#F59E0B; } .dot.d-bad { background:var(--bad); }
   .keys { text-align:center; color:#A3A8C3; font-size:13px; margin-top:6px; }
 
   /* Result */
@@ -145,7 +149,7 @@
 <body>
 <div class="top">
   <div class="brand"><div class="logo">🎤</div>Speech Lab</div>
-  <button class="link-btn" id="modeBtn" onclick="toggleMode()">Teacher</button>
+  <div><button class="link-btn hidden" id="stuOut" onclick="logoutStudent(true)">👋 Log out</button><button class="link-btn" id="modeBtn" onclick="toggleMode()">Teacher</button></div>
 </div>
 
 <main>
@@ -178,7 +182,7 @@
   <section id="startScreen" class="card hidden">
     <div class="head-row">
       <div><h2 id="helloName"></h2><p class="sub" id="helloSub" style="margin:4px 0 0"></p></div>
-      <button class="link-btn" onclick="notYou()">Not you?</button>
+      <button class="link-btn" onclick="logoutStudent(false)">Not you?</button>
     </div>
     <span class="label">Choose your level</span>
     <div class="chips" id="levelChips"></div>
@@ -192,6 +196,7 @@
     <div id="micMeter" class="hidden"><div class="meter"><div id="micFill"></div></div><div class="mic-msg" id="micMsg"></div></div>
     <div class="note hidden" id="limitNote"></div>
     <button class="btn full" onclick="startPractice()">Start practice →</button>
+    <button class="btn ghost full" style="margin-top:12px" onclick="showMyProgress()">📈 My progress</button>
     <div class="err" id="startErr"></div>
   </section>
 
@@ -200,7 +205,9 @@
       <button class="link-btn" onclick="backToStart()">← Lists</button>
       <div class="progress"><div id="progressFill" style="width:0"></div></div>
       <div class="count" id="count"></div>
+      <button class="link-btn" onclick="finishRound()">Finish ✓</button>
     </div>
+    <div class="dots" id="dots"></div>
     <div class="card word-card">
       <span class="tag" id="listTag"></span>
       <p class="target" id="target"></p>
@@ -234,6 +241,32 @@
         <button class="btn" onclick="move(1)">Next →</button>
       </div>
     </div>
+  </section>
+
+  <section id="finishScreen" class="card hidden" style="text-align:center">
+    <h2 id="fTitle"></h2>
+    <p class="sub" id="fSub"></p>
+    <div class="ring">
+      <svg width="150" height="150" viewBox="0 0 150 150">
+        <circle cx="75" cy="75" r="64" fill="none" stroke="#EEF0F6" stroke-width="14"/>
+        <circle id="fArc" cx="75" cy="75" r="64" fill="none" stroke="#4F46E5" stroke-width="14" stroke-linecap="round" stroke-dasharray="402" stroke-dashoffset="402"/>
+      </svg>
+      <div class="num" id="fScore">0</div>
+    </div>
+    <div class="band" id="fBand"></div>
+    <div class="stats" id="fStats"></div>
+    <div id="fWeak"></div>
+    <div class="res-actions" style="margin-top:20px">
+      <button class="btn" id="fRetry" onclick="retryWeak()">🔁 Try again: weak words only</button>
+      <button class="btn ghost" onclick="backToStart()">📚 Choose another list</button>
+      <button class="btn ghost" onclick="logoutStudent(true)">👋 Log out</button>
+    </div>
+  </section>
+
+  <section id="progressScreen" class="card hidden">
+    <div class="head-row"><h2>📈 My progress</h2><button class="link-btn" onclick="backToStart()">← Back</button></div>
+    <p class="sub" style="margin-top:-6px">Last 30 days</p>
+    <div id="pBody"></div>
   </section>
 </div>
 
@@ -429,12 +462,13 @@
 <script>
 const VOICE = 'en-US-JennyNeural';
 const LEVELS = ['A1','A2','B1','B2','C1','C2'];
-const MAX_TRIES = 6; // retries when Azure is busy (free tier = 1 recording at a time)
+const MAX_TRIES = 12; // retries when Azure is busy (free tier = 1 recording at a time)
 
 let allWords = [], current = [], idx = 0, busy = false, selLevel = '', selList = '';
 let cls = null, picked = -1, stu = null, limits = { today: 0, limit: 0, monthFull: false };
 let staff = null, lastPw = '', tData = null, aData = null, editing = null;
 let results = null, rView = 'students', rRows = [];
+let best = {}, roundName = '', weakRound = [], progressWeak = [], lastAct = Date.now();
 const audioCache = {};
 const $ = id => document.getElementById(id);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -471,7 +505,10 @@ async function speechConfig() {
 }
 
 /* ---------- Student: class, name, ID ---------- */
-function showStep(id) { ['classCard','pickCard','startScreen','practiceScreen'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
+function showStep(id) {
+  ['classCard','pickCard','startScreen','practiceScreen','finishScreen','progressScreen'].forEach(x => $(x).classList.toggle('hidden', x !== id));
+  $('stuOut').classList.toggle('hidden', !stu || $('student').classList.contains('hidden'));
+}
 function studentHome() { showStep(stu ? 'startScreen' : cls ? 'pickCard' : 'classCard'); }
 
 async function goClass(codeArg) {
@@ -531,8 +568,21 @@ async function confirmId() {
   } catch (e) { $('pickErr').textContent = e.message; }
   $('idBtn').disabled = false;
 }
-function notYou() { if (!busy) showPick(); }
-function sessionEnded() { if (cls) { showPick(); $('pickErr').textContent = 'Please tap your name again.'; } }
+function logoutStudent(ask, msg) {
+  if (busy || !stu) return;
+  if (ask && !confirm(`Log out, ${stu.name}?`)) return;
+  apiPost({ action: 'logout', st: stu.st }).catch(() => {});
+  stu = null; current = []; best = {};
+  if (cls) { showPick(); if (msg) $('pickErr').textContent = msg; } else showStep('classCard');
+}
+function sessionEnded() { stu = null; if (cls) { showPick(); $('pickErr').textContent = 'Please tap your name again.'; } }
+// Auto log out after 10 minutes with no activity (shared devices)
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { passive: true }));
+setInterval(() => {
+  if (stu && !busy && !recording && Date.now() - lastAct > 10 * 60 * 1000) {
+    logoutStudent(false, '👋 Logged out after 10 minutes. Tap your name to continue.');
+  }
+}, 30000);
 
 /* ---------- Student: lists ---------- */
 function renderChips() {
@@ -554,9 +604,13 @@ function updateLimitNote() {
   $('limitNote').textContent = text; $('limitNote').classList.toggle('hidden', !text);
 }
 function startPractice() {
-  current = allWords.filter(w => w.level === selLevel && w.list === selList);
-  if (!current.length) { $('startErr').textContent = 'Pick a level and a word list.'; return; }
-  $('startErr').textContent = ''; idx = 0;
+  const words = allWords.filter(w => w.level === selLevel && w.list === selList);
+  if (!words.length) { $('startErr').textContent = 'Pick a level and a word list.'; return; }
+  $('startErr').textContent = '';
+  startRound(words, selList);
+}
+function startRound(words, name) {
+  current = words; best = {}; idx = 0; roundName = name;
   showStep('practiceScreen'); showWord();
 }
 function backToStart() { if (!busy) { showStep('startScreen'); updateLimitNote(); } }
@@ -570,12 +624,23 @@ function showWord() {
   t.className = 'target' + (w.word.length > 45 ? ' xlong' : w.word.length > 22 ? ' long' : '');
   $('hint').textContent = w.hint ? '💡 ' + w.hint : '';
   $('listTag').textContent = `${w.level} · ${w.list}`;
-  $('count').textContent = `${idx + 1} / ${current.length}`;
-  $('progressFill').style.width = ((idx + 1) / current.length * 100) + '%';
+  renderDots();
   setStatus(limitBlock() || 'Tap the mic and say it');
 }
+function renderDots() {
+  $('dots').innerHTML = current.map((w, i) => {
+    const b = best[w.word];
+    const c = b === undefined ? '' : b >= 80 ? 'd-good' : b >= 60 ? 'd-ok' : 'd-bad';
+    return `<button class="dot ${c} ${i === idx ? 'cur' : ''}" title="${esc(w.word)}${b === undefined ? '' : ' · ' + b}" onclick="goTo(${i})"></button>`;
+  }).join('');
+  const done = current.filter(w => best[w.word] !== undefined).length;
+  $('count').textContent = `${done} of ${current.length} done`;
+  $('progressFill').style.width = (done / current.length * 100) + '%';
+}
+function goTo(i) { if (!busy) { idx = i; showWord(); } }
 function move(n) {
   if (!current.length || busy) return;
+  if (n > 0 && idx === current.length - 1) { finishRound(); return; }
   idx = (idx + n + current.length) % current.length;
   showWord();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -753,6 +818,9 @@ async function record() {
       setBusy(false); setStatus("🙉 I couldn't understand that. Try again a little louder."); return;
     }
     const pr = SpeechSDK.PronunciationAssessmentResult.fromResult(result);
+    const sc = Math.round(pr.pronunciationScore);
+    best[w.word] = Math.max(best[w.word] ?? 0, sc);
+    renderDots();
     showResult(pr, result.text);
     apiPost({ action: 'saveScore', st: stu.st, level: w.level, list: w.list, word: w.word,
       score: Math.round(pr.pronunciationScore), accuracy: Math.round(pr.accuracyScore),
@@ -769,13 +837,7 @@ async function record() {
 
 function showResult(pr, heard) {
   const s = Math.round(pr.pronunciationScore);
-  const band = s >= 90 ? ['Excellent! 🌟', '#16A34A'] : s >= 75 ? ['Good job! 👍', '#16A34A'] : s >= 60 ? ['Almost there! 💪', '#D97706'] : ['Keep trying! 🔁', '#DC2626'];
-  const arc = $('ringArc');
-  arc.style.stroke = band[1];
-  arc.style.strokeDashoffset = 402;
-  $('band').textContent = band[0]; $('band').style.color = band[1];
-  requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDashoffset = 402 - 402 * s / 100; }));
-  countUp($('score'), s);
+  animateRing($('ringArc'), $('score'), $('band'), s);
 
   const words = (pr.detailResult && pr.detailResult.Words) || [];
   const weak = [];
@@ -796,6 +858,68 @@ function showResult(pr, heard) {
   $('result').classList.remove('hidden');
   $('result').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+function bandFor(s) { return s >= 90 ? ['Excellent! 🌟', '#16A34A'] : s >= 75 ? ['Good job! 👍', '#16A34A'] : s >= 60 ? ['Almost there! 💪', '#D97706'] : ['Keep trying! 🔁', '#DC2626']; }
+function animateRing(arc, num, bandEl, s) {
+  const band = bandFor(s);
+  arc.style.transition = 'none'; arc.style.stroke = band[1]; arc.style.strokeDashoffset = 402;
+  arc.getBoundingClientRect();
+  arc.style.transition = 'stroke-dashoffset 1s ease-out, stroke .3s';
+  bandEl.textContent = band[0]; bandEl.style.color = band[1];
+  requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDashoffset = 402 - 402 * s / 100; }));
+  countUp(num, s);
+}
+
+/* ---------- Finished screen ---------- */
+function finishRound() {
+  if (busy || !stu) return;
+  const tried = current.filter(w => best[w.word] !== undefined);
+  if (!tried.length) { setStatus('Try at least one word first, then tap Finish.'); return; }
+  const overall = Math.round(tried.reduce((t, w) => t + best[w.word], 0) / tried.length);
+  weakRound = tried.filter(w => best[w.word] < 70).sort((a, b) => best[a.word] - best[b.word]);
+  $('fTitle').textContent = `🎉 You finished ${roundName}!`;
+  $('fSub').textContent = `${stu.name} · Overall score`;
+  showStep('finishScreen');
+  animateRing($('fArc'), $('fScore'), $('fBand'), overall);
+  const stats = [['Words done', `${tried.length} / ${current.length}`]];
+  if (limits.limit) stats.push(['Tries today', `${limits.today} / ${limits.limit}`]);
+  $('fStats').innerHTML = stats.map(([k, v]) => `<div class="stat">${k} <b>${v}</b></div>`).join('');
+  $('fWeak').innerHTML = weakRound.length
+    ? `<span class="label">Your weakest words — practise these again</span><div class="words">${weakRound.map(w => `<span class="w ${best[w.word] >= 60 ? 'ok' : 'bad'}" style="font-size:18px">${esc(w.word)} · ${best[w.word]}</span>`).join('')}</div>`
+    : '<div class="note">🌟 All words 70 or more! Great job!</div>';
+  $('fRetry').classList.toggle('hidden', !weakRound.length);
+}
+function retryWeak() {
+  if (!weakRound.length) return;
+  startRound(weakRound.slice(), roundName.replace(/ · weak words$/, '') + ' · weak words');
+}
+
+/* ---------- My progress (last 30 days) ---------- */
+async function showMyProgress() {
+  if (busy || !stu) return;
+  showStep('progressScreen');
+  $('pBody').innerHTML = '<p class="sub">Loading…</p>';
+  try { renderProgress((await apiPost({ action: 'myProgress', st: stu.st })).attempts); }
+  catch (e) { if (e.message === 'SESSION') return sessionEnded(); $('pBody').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
+}
+function renderProgress(att) {
+  if (!att.length) { $('pBody').innerHTML = '<p class="sub">No practice in the last 30 days yet. Pick a list and start!</p>'; return; }
+  const group = key => { const g = {}; att.forEach(a => (g[key(a)] = g[key(a)] || []).push(a.score)); return g; };
+  const byDay = group(a => ymd(new Date(a.date))), byList = group(a => a.list), byWord = group(a => a.word);
+  const days = Object.keys(byDay).sort(), dayAvg = days.map(d => avg(byDay[d]));
+  const weakest = Object.keys(byWord).map(w => ({ w, avg: avg(byWord[w]) })).sort((a, b) => a.avg - b.avg).slice(0, 5);
+  progressWeak = weakest.map(x => allWords.find(w => w.word === x.w)).filter(Boolean);
+  const W = 600, H = 90;
+  const line = dayAvg.length > 1 ? dayAvg.map((p, j) => `${Math.round(j / (dayAvg.length - 1) * W)},${Math.round(H - 4 - p / 100 * (H - 8))}`).join(' ') : '';
+  $('pBody').innerHTML = `
+    <div class="big"><div><b>${days.length}</b><span>Days practised</span></div><div><b>${att.length}</b><span>Tries</span></div><div><b>${avg(att.map(a => a.score))}</b><span>Average score</span></div></div>
+    ${line ? `<span class="label">Average score per day</span><svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" preserveAspectRatio="none" style="background:var(--bg);border-radius:12px"><polyline points="${line}" fill="none" stroke="#4F46E5" stroke-width="3" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+      <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px;font-weight:700"><span>${days[0]}</span><span>${days[days.length - 1]}</span></div>` : ''}
+    <span class="label">Word lists</span>${miniTable(['List', 'Tries', 'Average'], Object.keys(byList).map(l => [l, byList[l].length, avg(byList[l])]))}
+    <span class="label">Your 5 weakest words</span>
+    <div class="words" style="justify-content:flex-start">${weakest.map(x => `<span class="w ${x.avg >= 80 ? 'good' : x.avg >= 60 ? 'ok' : 'bad'}" style="font-size:16px">${esc(x.w)} · ${x.avg}</span>`).join('')}</div>
+    ${progressWeak.length ? '<button class="btn full" style="margin-top:6px" onclick="startRound(progressWeak.slice(), \'My weakest words\')">🔁 Practise these words</button>' : ''}`;
+}
+
 function countUp(el, to) {
   const start = performance.now();
   const step = now => { const p = Math.min((now - start) / 900, 1); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
@@ -818,7 +942,7 @@ function toggleMode() {
   $('staff').classList.toggle('hidden', !toStaff);
   $('student').classList.toggle('hidden', toStaff);
   $('modeBtn').textContent = toStaff ? '← Student' : 'Teacher';
-  if (toStaff) showStaff(); else studentHome();
+  if (toStaff) { $('stuOut').classList.add('hidden'); showStaff(); } else studentHome();
 }
 function saveStaff() { try { staff ? sessionStorage.setItem('slStaff', JSON.stringify(staff)) : sessionStorage.removeItem('slStaff'); } catch (e) {} }
 function showOnly(id) { ['loginCard', 'pwCard', 'teacherArea', 'adminArea'].forEach(x => $(x).classList.toggle('hidden', x !== id)); }
